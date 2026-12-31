@@ -26,19 +26,10 @@ function mountProfileDmLiveSearch(opts) {
     }
     box.innerHTML = `<div style="font-size:0.8rem;color:#991b1b;padding:8px 0;font-weight:600">⏳ Frage live bei ${escapeHtml(retailer.label)} nach „${escapeHtml(query)}“…</div>`;
     const prods = await searchDmLive(query);
+    window.dmResultsMap = window.dmResultsMap || {};
     prods.forEach(pr => {
-      if (pr && pr.id) {
-        window.dmResultsMap[pr.id] = pr;
-        if (typeof appState === "object") {
-          appState.customProducts = appState.customProducts || {};
-          appState.customProducts[pr.id] = pr;
-        }
-        if (typeof DB === "object" && !DB[pr.id]) {
-          DB[pr.id] = pr;
-        }
-      }
+      if (pr && pr.id) window.dmResultsMap[pr.id] = pr;
     });
-    if (typeof saveState === "function") saveState();
     if (!prods.length) {
       const errMsg = window.lastDmError || (`Kein Live-Treffer bei ${escapeHtml(retailer.label)} für „${escapeHtml(query)}“.`);
       box.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);padding:6px 0">${errMsg}</div>`;
@@ -50,8 +41,8 @@ function mountProfileDmLiveSearch(opts) {
       : `<div style="font-size:0.72rem;color:#991b1b;margin-bottom:4px">Live dm = Deutschland-Shop</div>`;
     box.innerHTML = honestyBanner + prods.slice(0, 8).map(p => `
       <div style="background:#fff;border:1px solid #fca5a5;border-radius:8px;padding:8px 10px;margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer" onclick="window.open('${p.url || '#'}', '_blank')">
-          ${p.img ? `<img src="${p.img}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid #f1f5f9;flex-shrink:0">` : '<div style="width:38px;height:38px;border-radius:6px;background:#fee2e2;color:#b91c1c;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">🛒</div>'}
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer" onclick="if(/^https:\/\//.test('${escapeHtml(p.url || '')}'))window.open('${escapeHtml(p.url || '')}','_blank','noopener,noreferrer')">
+          ${p.img && /^https:\/\//.test(p.img) ? `<img src="${escapeHtml(p.img)}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid #f1f5f9;flex-shrink:0">` : '<div style="width:38px;height:38px;border-radius:6px;background:#fee2e2;color:#b91c1c;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">🛒</div>'}
           <div style="min-width:0;flex:1">
             <div style="font-weight:700;font-size:0.84rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(p.brand)} ${escapeHtml(p.name)}</div>
             <div style="font-size:0.74rem;color:var(--muted)">
@@ -203,8 +194,8 @@ function openAddBabyProductModal(targetSlot = "all", profileType = "baby") {
       return `
         <div class="prod-search-item" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #f0e9dc;background:#fff">
           <div style="flex:1;padding-right:10px">
-            <div style="font-size:0.7rem;text-transform:uppercase;color:var(--muted);font-weight:700">${p.brand} · <span style="color:#1d4ed8">${sLabel}</span></div>
-            <div style="font-weight:600;font-size:0.88rem;color:var(--ink);line-height:1.25;margin:2px 0">${p.name}</div>
+            <div style="font-size:0.7rem;text-transform:uppercase;color:var(--muted);font-weight:700">${escapeHtml(p.brand)} · <span style="color:#1d4ed8">${escapeHtml(sLabel)}</span></div>
+            <div style="font-weight:600;font-size:0.88rem;color:var(--ink);line-height:1.25;margin:2px 0">${escapeHtml(p.name)}</div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.64rem;padding:1px 5px">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.64rem;padding:1px 5px">⚠️ Parfümiert</span>' : '')}
               ${p.u3 === true ? '<span class="tag ped-blue" style="font-size:0.64rem;padding:1px 5px">👶 EU &lt;3 Jahre</span>' : ''}
@@ -355,202 +346,7 @@ function openAddBabyProductModal(targetSlot = "all", profileType = "baby") {
 }
 
 // Modal: Product Detail & Evidence Verdict for Baby / Child Product
-function openBabyProductDetail(prodId) {
-  const p = BABY_DB[prodId];
-  if (!p) return;
-
-  const inBaby = Object.values(appState.baby).some(arr => arr.includes(prodId));
-  const inChild = Object.values(appState.child).some(arr => arr.includes(prodId));
-  const inCabinet = inBaby || inChild;
-
-  const slotNames = {
-    reiniger: "Milde Reinigung & Waschlotion",
-    bad: "Babybad & Badezusatz",
-    creme: "Pflegecreme & Emollient (Feuchtigkeit/Barriere)",
-    windel: "Windel- & Wundschutz (Zinksalbe)",
-    spf: "Pädiatrischer Sonnenschutz",
-    haar: "Milde Haarpflege / Kindershampoo",
-    sonst: "Zahn- / Spezialpflege"
-  };
-
-  const modalHTML = `
-    <div style="padding:1rem 1.1rem">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem">
-        <span class="tag ${p.age === 'baby_0_36m' ? 'ped-blue' : 'ped-amber'}" style="font-weight:700">
-          ${p.age === 'baby_0_36m' ? '👶 Baby & Kleinkind (<3 Jahre)' : '🧒 Kind (3–11 Jahre)'}
-        </span>
-        <button class="btn-text" onclick="closeModal()" style="font-size:1.2rem;color:var(--muted);padding:0 4px">✕</button>
-      </div>
-
-      <div style="font-size:0.75rem;text-transform:uppercase;color:var(--muted);font-weight:700">${p.brand}</div>
-      <h2 style="font-family:'Iowan Old Style', Georgia, serif;font-size:1.35rem;font-weight:700;margin:2px 0 0.6rem;line-height:1.25">
-        ${p.name}
-      </h2>
-
-      <div style="font-size:0.82rem;color:var(--ink);background:#fcfaf6;padding:8px 10px;border-radius:8px;border:1px solid var(--line);margin-bottom:0.9rem">
-        Kategorie: <strong>${slotNames[p.slot] || p.slot}</strong>
-        ${p.ean ? `<br>EAN-Barcode: <span style="font-family:monospace;font-weight:600">${p.ean}</span>` : ''}
-      </div>
-
-      <!-- Evidenz-Checks -->
-      <div style="margin-bottom:1rem">
-        <div style="font-size:0.75rem;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px">Pädiatrische Evidenz-Bewertung</div>
-        
-        <!-- Duftstoff-Check -->
-        <div style="padding:8px 10px;border-radius:8px;margin-bottom:6px;background:${p.ff === true ? '#f0fdf4' : (p.ff === false ? '#fffbeb' : '#f9fafb')};border:1px solid ${p.ff === true ? '#bbf7d0' : (p.ff === false ? '#fde68a' : '#e5e7eb')}">
-          <div style="font-weight:700;font-size:0.84rem;color:${p.ff === true ? '#166534' : (p.ff === false ? '#92400e' : '#4b5563')}">
-            ${p.ff === true ? '🌸 100% Parfümfrei (Höchste Priorität)' : (p.ff === false ? '⚠️ Enthält Parfüm / Duftstoffe' : 'ℹ️ Parfümierung offen (keine verifizierten Angaben)')}
-          </div>
-          <div style="font-size:0.76rem;color:${p.ff === true ? '#166534' : (p.ff === false ? '#92400e' : '#6b7280')};margin-top:2px">
-            ${p.ff === true ? 'Ausgezeichnet: Minimales Risiko für Kontaktsensibilisierungen. Empfohlener Standard für Säuglinge nach pädiatrischen Leitlinien.' : (p.ff === false ? 'Hinweis: Duftstoffe und ätherische Öle sind die häufigsten Auslöser für allergische Kontaktdermatitis auf zarter Kinderhaut.' : 'Zu diesem Produkt liegen keine verifizierten Angaben des Herstellers zur Duftstofffreiheit vor.')}
-          </div>
-        </div>
-
-        <!-- EU Sicherheitsbewertung U3 -->
-        <div style="padding:8px 10px;border-radius:8px;margin-bottom:6px;background:${p.u3 === true ? '#eff6ff' : (p.u3 === false ? '#fffbeb' : '#f9fafb')};border:1px solid ${p.u3 === true ? '#bfdbfe' : (p.u3 === false ? '#fde68a' : '#e5e7eb')}">
-          <div style="font-weight:700;font-size:0.84rem;color:${p.u3 === true ? '#1e40af' : (p.u3 === false ? '#92400e' : '#4b5563')}">
-            ${p.u3 === true ? '👶 EU &lt;3 Jahre (VO 1223/2009 Annex I Teil B)' : (p.u3 === false ? '🧒 Für Kinder ab 3 Jahren / älter' : 'ℹ️ U3-Eignung offen (keine explizite Säuglingsauslobung)')}
-          </div>
-          <div style="font-size:0.76rem;color:${p.u3 === true ? '#1e40af' : (p.u3 === false ? '#92400e' : '#6b7280')};margin-top:2px">
-            ${p.u3 === true ? 'Gesetzlich vorgeschriebene, spezifische Sicherheitsbewertung für Kosmetikprodukte für Kinder unter drei Jahren bestätigt.' : (p.u3 === false ? 'Produkt ist nicht für Säuglinge/Kleinkinder unter drei Jahren zertifiziert.' : 'Keine herstellerseitige Verifizierung für Kinder unter 3 Jahren hinterlegt.')}
-          </div>
-        </div>
-
-        <!-- Cruelty-Free Check -->
-        <div style="padding:8px 10px;border-radius:8px;margin-bottom:6px;background:${p.cf === true ? '#faf5ff' : (p.cf === false ? '#fffbeb' : '#f9fafb')};border:1px solid ${p.cf === true ? '#e9d5ff' : (p.cf === false ? '#fde68a' : '#e5e7eb')}">
-          <div style="font-weight:700;font-size:0.84rem;color:${p.cf === true ? '#6b21a8' : (p.cf === false ? '#92400e' : '#4b5563')}">
-            ${p.cf === true ? '🐰 Tierversuchsfrei erfasst (CFI Leaping Bunny / Zertifiziert)' : (p.cf === false ? '⚠️ Tierversuche nicht ausgeschlossen' : '⚖️ Standard EU-Rechtsrahmen (kein Verbandssiegel)')}
-          </div>
-          <div style="font-size:0.76rem;color:${p.cf === true ? '#6b21a8' : (p.cf === false ? '#92400e' : '#6b7280')};margin-top:2px">
-            ${p.cf === true ? 'Marke ist im CFI Leaping Bunny Verzeichnis als tierversuchsfrei zertifiziert.' : (p.cf === false ? 'Keine Zertifizierung; Marke vertreibt potenziell in Märkten mit vorgeschriebenen Tierversuchen.' : 'EU-Tierversuchsverbot für Kosmetik seit 2013 erfüllt; kein gesondertes Verbandssiegel deklariert.')}
-          </div>
-        </div>
-
-        <!-- AAP Sonnenschutz Check -->
-        ${p.spfNote ? `
-          <div style="padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#fff7ed;border:1px solid #fed7aa">
-            <div style="font-weight:700;font-size:0.84rem;color:#9a3412">☀️ AAP/AAD-Leitlinie (unter 6 Monate)</div>
-            <div style="font-size:0.76rem;color:#9a3412;margin-top:2px">${p.spfNote}. Schatten, Sonnensegel und dicht gewebte Kleidung haben stets Vorrang.</div>
-          </div>
-        ` : ''}
-
-        ${p.notes ? `
-          <div style="font-size:0.75rem;color:var(--muted);background:#f5f0e6;padding:6px 8px;border-radius:6px;margin-top:6px">
-            <strong>Katalog-Notiz:</strong> ${p.notes}
-          </div>
-        ` : ''}
-
-        ${(() => {
-          const cAnalysis = typeof analyzeInciComedogenicity === "function" ? analyzeInciComedogenicity(p) : null;
-          if (!cAnalysis) return '';
-          return `
-            <div style="padding:8px 10px;border-radius:8px;margin-top:6px;background:${cAnalysis.badgeColor};border:1px solid ${cAnalysis.borderColor}">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <span style="font-weight:700;font-size:0.84rem;color:${cAnalysis.textColor}">
-                  🛡️ Komedogenitäts-Check: Score ${cAnalysis.maxScore}/5
-                </span>
-                <span style="font-size:0.7rem;font-weight:700;padding:1px 6px;border-radius:4px;background:#fff;border:1px solid ${cAnalysis.borderColor};color:${cAnalysis.textColor}">
-                  ${cAnalysis.maxScore <= 1 ? 'Porenfreundlich' : 'Score ' + cAnalysis.maxScore + '/5'}
-                </span>
-              </div>
-              <div style="font-size:0.74rem;color:${cAnalysis.textColor};margin-top:3px;line-height:1.3">
-                ${cAnalysis.summary}
-              </div>
-            </div>
-          `;
-        })()}
-
-        ${(p.ff == null || p.nc == null || p.cf == null || p._liveSource || (p.id && /^(dm_|mueller_|live_|obf_)/.test(p.id))) ? `
-          <div style="font-size:0.78rem;color:#78350f;background:#fffbeb;border:1px solid #fde68a;padding:8px 10px;border-radius:8px;margin-top:8px;line-height:1.35">
-            <strong>ℹ️ Hinweis zum Online-Katalog:</strong> Zu diesem Produkt liegen keine Labor- oder Zertifikatsdaten vor (Komedogenität, Duftstoffe oder Cruelty-Free offen). Bei unreiner Haut empfiehlt sich ein Blick auf die gedruckte INCI-Liste.
-          </div>
-        ` : ''}
-      </div>
-
-      <!-- Datenquelle -->
-      ${p.url ? `
-        <div style="margin-bottom:1rem;font-size:0.78rem">
-          <a href="${p.url}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:underline">
-            🔗 Quellennachweis (OpenBeautyFacts / Markenseite) öffnen ↗
-          </a>
-        </div>
-      ` : ''}
-
-      ${(() => {
-        const babyCat = inBaby ? "baby" : "child";
-        const similarProds = typeof findSimilarProducts === "function" ? findSimilarProducts(p.id, { limit: 3, category: babyCat }) : [];
-        if (!similarProds || similarProds.length === 0) return '';
-        return `
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:0.85rem;margin:0.8rem 0">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-              <div style="font-weight:700;font-size:0.86rem;color:#1e293b;display:flex;align-items:center;gap:6px">
-                <span>✨ Ähnliche ${inBaby ? 'Baby' : 'Kinder'}-Alternativen</span>
-                <span style="font-size:0.7rem;background:#dbeafe;color:#1d4ed8;padding:2px 6px;border-radius:4px;font-weight:700">${similarProds.length} Alternativen</span>
-              </div>
-            </div>
-            <div style="font-size:0.76rem;color:var(--muted);margin-bottom:8px">
-              Pädiatrisch geprüfte Alternativen mit ähnlichem Schutz- &amp; Wirkstoff-Profil:
-            </div>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              ${similarProds.map(s => {
-                const cand = s.candidate;
-                const comp = s.comp;
-                return `
-                  <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px">
-                    <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer" onclick="openProductComparisonModal('${p.id}', '${cand.id}')">
-                      ${cand.img ? `<img src="${escapeHtml(cand.img)}" alt="${escapeHtml(cand.name)}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;border:1px solid #f1f5f9;flex-shrink:0" onerror="this.style.display='none'">` : '<div style="width:36px;height:36px;border-radius:6px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">👶</div>'}
-                      <div style="min-width:0;flex:1">
-                        <div style="font-weight:700;font-size:0.82rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                          ${escapeHtml(cand.brand || '')} ${escapeHtml(cand.name || '')}
-                        </div>
-                        <div style="font-size:0.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                          <span style="font-weight:700;color:#1d4ed8">✨ ${comp.score}% Match</span>
-                          ${comp.sharedActives.length > 0 ? ` · ${escapeHtml(comp.sharedActives.map(a => a.label.split('(')[0].trim()).slice(0, 2).join(', '))}` : ''}
-                        </div>
-                      </div>
-                    </div>
-                    <button type="button" class="btn-text" style="font-size:0.72rem;padding:4px 8px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;font-weight:700;flex-shrink:0" onclick="openProductComparisonModal('${p.id}', '${cand.id}')">
-                      ⚖️ Vergleichen
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      })()}
-
-      <!-- Disclaimer -->
-      <div style="font-size:0.73rem;color:var(--muted);text-align:center;margin-bottom:10px">
-        ⚖️ ${window.APP_DISCLAIMER || "Keine Therapie — dein Ratgeber für Einkauf & Layering."}
-      </div>
-
-      <!-- Action Button -->
-      <div style="display:flex;gap:8px">
-        ${inCabinet ? `
-          <button class="btn-text" style="flex:1;background:#fee2e2;color:#991b1b;padding:10px;border-radius:10px;font-weight:700" 
-            onclick="removeBabyProduct('${p.id}', '${inBaby ? 'baby' : 'child'}', '${p.slot === 'bad' ? 'reiniger' : p.slot}'); closeModal()">
-            Aus dem Schrank entfernen
-          </button>
-        ` : `
-          <button class="btn-text" style="flex:1;background:var(--ok);color:#F7F4D5;padding:10px;border-radius:10px;font-weight:700" 
-            onclick="addBabyProduct('${p.id}', '${appState.profile}'); closeModal()">
-            + In den Schrank stellen
-          </button>
-        `}
-      </div>
-    </div>
-  `;
-
-  showModalSheet(modalHTML);
-}
-
-// Modal: Educational Pediatric Guide
-// ==========================================
-// KATEGORIE TEENIE (12–17 JAHRE) — BEDIEN- & RENDERLOGIK
-// Vollständig isoliert von Erwachsenen-, Baby- und Kinder-Schränken
-// ==========================================
-
+function openBabyProductDetail(prodId) { return evidenceProductModal(prodId, typeof appState !== "undefined" ? appState.tab : "am"); }
 
 function openAddTeenProductModal(targetSlot = "all") {
   let searchVal = "";
@@ -627,8 +423,8 @@ function openAddTeenProductModal(targetSlot = "all") {
       return `
         <div class="prod-search-item" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #f0e9dc;background:#fff">
           <div style="flex:1;padding-right:10px">
-            <div style="font-size:0.7rem;text-transform:uppercase;color:var(--muted);font-weight:700">${p.brand} · <span style="color:#0d9488">${sLabel}</span></div>
-            <div style="font-weight:600;font-size:0.88rem;color:var(--ink);line-height:1.25;margin:2px 0">${p.name}</div>
+            <div style="font-size:0.7rem;text-transform:uppercase;color:var(--muted);font-weight:700">${escapeHtml(p.brand)} · <span style="color:#0d9488">${escapeHtml(sLabel)}</span></div>
+            <div style="font-weight:600;font-size:0.88rem;color:var(--ink);line-height:1.25;margin:2px 0">${escapeHtml(p.name)}</div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.64rem;padding:1px 5px">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.64rem;padding:1px 5px">⚠️ Parfümiert</span>' : '')}
               ${p.nc === true ? '<span class="tag nc" style="font-size:0.64rem;padding:1px 5px">🛡️ nicht komedogen</span>' : ''}
@@ -779,197 +575,7 @@ function openAddTeenProductModal(targetSlot = "all") {
 }
 
 // Modal: Product Detail & Evidence Verdict for Teenie Product
-function openTeenProductDetail(prodId) {
-  const p = TEEN_DB[prodId];
-  if (!p) return;
-
-  const inCabinet = Object.values(appState.teen).some(arr => arr.includes(prodId));
-
-  const slotNames = {
-    reiniger: "Milde Gesichtsreinigung",
-    active: "Gezielter Wirkstoff / Serum",
-    creme: "Feuchtigkeitspflege & Barriere",
-    spf: "Tages-Sonnenschutz (LSF 30–50+)",
-    sonst: "Spezialpflege / Maske"
-  };
-
-  const modalHTML = `
-    <div style="padding:1rem 1.1rem">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem">
-        <span class="tag" style="background:#ccfbf1;color:#0f766e;border:1px solid #99f6e4;font-weight:700">
-          ${p.notForMinors ? '⚠️ Young Adult (18+) · Nicht für Minderjährige' : '🧑‍🦱 Teenie-geeignet (12–17 Jahre)'}
-        </span>
-        <button class="btn-text" onclick="closeModal()" style="font-size:1.2rem;color:var(--muted);padding:0 4px">✕</button>
-      </div>
-
-      <div style="font-size:0.75rem;text-transform:uppercase;color:var(--muted);font-weight:700">${p.brand}</div>
-      <h2 style="font-family:'Iowan Old Style', Georgia, serif;font-size:1.35rem;font-weight:700;margin:2px 0 0.6rem;line-height:1.25">
-        ${p.name}
-      </h2>
-
-      <div style="font-size:0.82rem;color:var(--ink);background:#fcfaf6;padding:8px 10px;border-radius:8px;border:1px solid var(--line);margin-bottom:0.9rem">
-        Kategorie: <strong>${slotNames[p.slot] || p.slot}</strong>
-        ${p.ean ? `<br>EAN-Barcode: <span style="font-family:monospace;font-weight:600">${p.ean}</span>` : ''}
-        ${p.countries ? `<br>EU-Verfügbarkeit: <span style="color:#666">${p.countries}</span>` : ''}
-      </div>
-
-      <!-- Evidenz-Checks -->
-      <div style="margin-bottom:1rem">
-        <div style="font-size:0.75rem;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px">Teenie- & Barriere-Bewertung</div>
-        
-        <!-- Anti-Aging / Jugendschutz-Check -->
-        <div style="padding:8px 10px;border-radius:8px;margin-bottom:6px;background:${p.notForMinors ? '#fef2f2' : '#f0fdf4'};border:1px solid ${p.notForMinors ? '#fecaca' : '#bbf7d0'}">
-          <div style="font-weight:700;font-size:0.84rem;color:${p.notForMinors ? '#991b1b' : '#166534'}">
-            ${p.notForMinors ? '🛑 Nicht für Minderjährige empfohlen (Anti-Aging-Warnung)' : '✅ Teenie-gerecht (Ohne Anti-Aging-Hype)'}
-          </div>
-          <div style="font-size:0.76rem;color:${p.notForMinors ? '#991b1b' : '#166534'};margin-top:2px">
-            ${p.notForMinors ? 'Enthält Retinol oder intensive Anti-Falten-Wirkstoffe. Nach dermatologischer Leitlinie (AAD / PZ) für Jugendliche unnötig und potenziell reizend für die junge Barriere.' : 'Frei von unnötigen Falten- & Anti-Aging-Stacks. Unterstützt die gesunde Hautbarriere ohne Überforderung.'}
-          </div>
-        </div>
-
-        <!-- Duftstoff-Check -->
-        <div style="padding:8px 10px;border-radius:8px;margin-bottom:6px;background:${p.ff === true ? '#f0fdf4' : (p.ff === false ? '#fffbeb' : '#f9fafb')};border:1px solid ${p.ff === true ? '#bbf7d0' : (p.ff === false ? '#fde68a' : '#e5e7eb')}">
-          <div style="font-weight:700;font-size:0.84rem;color:${p.ff === true ? '#166534' : (p.ff === false ? '#92400e' : '#4b5563')}">
-            ${p.ff === true ? '🌸 100% Parfümfrei' : (p.ff === false ? '⚠️ Enthält Parfüm / Duftstoffe' : 'ℹ️ Parfümierung offen (keine verifizierten Angaben)')}
-          </div>
-          <div style="font-size:0.76rem;color:${p.ff === true ? '#166534' : (p.ff === false ? '#92400e' : '#6b7280')};margin-top:2px">
-            ${p.ff === true ? 'Ausgezeichnet: Minimales Risiko für Kontaktsensibilisierungen und Reizungen auf pubertierender Haut.' : (p.ff === false ? 'Hinweis: Duftstoffe können bei sensibler oder akne-beanspruchter Haut zu Rötungen und Irritationen führen.' : 'Keine verifizierten Angaben zur Parfümierung hinterlegt.')}
-          </div>
-        </div>
-
-        <!-- Evidenzbasierte Komedogenitäts-Prüfung (Skala 0-5) -->
-        ${(() => {
-          const cAnalysis = typeof analyzeInciComedogenicity === "function" ? analyzeInciComedogenicity(p) : null;
-          if (!cAnalysis) return '';
-          return `
-            <div style="padding:8px 10px;border-radius:8px;margin-bottom:6px;background:${cAnalysis.badgeColor};border:1px solid ${cAnalysis.borderColor}">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <div style="font-weight:700;font-size:0.84rem;color:${cAnalysis.textColor}">
-                  🛡️ Komedogenitäts-Score: ${cAnalysis.maxScore}/5
-                </div>
-                <span style="font-size:0.7rem;background:#fff;color:${cAnalysis.textColor};border:1px solid ${cAnalysis.borderColor};padding:1px 6px;border-radius:4px;font-weight:700">
-                  ${cAnalysis.maxScore <= 1 ? '🟢 Porenfreundlich' : (cAnalysis.maxScore === 2 ? '🟡 Gering' : (cAnalysis.maxScore === 3 ? '🟠 Mäßig' : '🔴 Stark'))}
-                </span>
-              </div>
-              <div style="font-size:0.75rem;color:${cAnalysis.textColor};margin-top:3px;line-height:1.35">
-                ${cAnalysis.summary}
-              </div>
-              ${cAnalysis.flagged.length > 0 ? `
-                <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">
-                  ${cAnalysis.flagged.map(f => `
-                    <span style="font-size:0.68rem;padding:1px 5px;border-radius:4px;background:#fff;border:1px solid ${cAnalysis.borderColor};color:${f.score >= 4 ? '#991b1b' : (f.score === 3 ? '#9a3412' : '#166534')};font-weight:600" title="${escapeHtml(f.note)}">
-                      ${escapeHtml(f.name)} (${f.score}/5)
-                    </span>
-                  `).join('')}
-                </div>
-              ` : ''}
-              <div style="font-size:0.7rem;color:var(--muted);margin-top:5px;line-height:1.25">
-                <em>EU-Hinweis:</em> 'Nicht komedogen' ist kein geschützter EU-Begriff. Der Score 0–5 basiert auf dermatologischer INCI-Evidenz (Fulton/Kligman).
-              </div>
-            </div>
-          `;
-        })()}
-
-        <!-- Cruelty-Free Check -->
-        <div style="padding:8px 10px;border-radius:8px;margin-bottom:6px;background:${p.cf === true ? '#faf5ff' : (p.cf === false ? '#fffbeb' : '#f9fafb')};border:1px solid ${p.cf === true ? '#e9d5ff' : (p.cf === false ? '#fde68a' : '#e5e7eb')}">
-          <div style="font-weight:700;font-size:0.84rem;color:${p.cf === true ? '#6b21a8' : (p.cf === false ? '#92400e' : '#4b5563')}">
-            ${p.cf === true ? '🐰 Tierversuchsfrei erfasst (CFI Leaping Bunny / Zertifiziert)' : (p.cf === false ? '⚠️ Tierversuche nicht ausgeschlossen' : '⚖️ Standard EU-Rechtsrahmen (kein Verbandssiegel)')}
-          </div>
-          <div style="font-size:0.76rem;color:${p.cf === true ? '#6b21a8' : (p.cf === false ? '#92400e' : '#6b7280')};margin-top:2px">
-            ${p.cf === true ? 'Marke ist im CFI Leaping Bunny Verzeichnis als tierversuchsfrei bestätigt.' : (p.cf === false ? 'Keine Zertifizierung; Marke vertreibt potenziell in Märkten mit vorgeschriebenen Tierversuchen.' : 'EU-Tierversuchsverbot für Kosmetik seit 2013 erfüllt; kein gesondertes CFI-Siegel hinterlegt.')}
-          </div>
-        </div>
-
-        ${p.notes ? `
-          <div style="font-size:0.75rem;color:var(--muted);background:#f5f0e6;padding:6px 8px;border-radius:6px;margin-top:6px">
-            <strong>Katalog-Notiz:</strong> ${p.notes}
-          </div>
-        ` : ''}
-        ${(p.ff == null || p.nc == null || p.cf == null || p._liveSource || (p.id && /^(dm_|mueller_|live_|obf_)/.test(p.id))) ? `
-          <div style="font-size:0.78rem;color:#78350f;background:#fffbeb;border:1px solid #fde68a;padding:8px 10px;border-radius:8px;margin-top:8px;line-height:1.35">
-            <strong>ℹ️ Hinweis zum Online-Katalog:</strong> Zu diesem Produkt liegen keine Labor- oder Zertifikatsdaten vor (Komedogenität, Duftstoffe oder Cruelty-Free offen). Bei unreiner Haut empfiehlt sich ein Blick auf die gedruckte INCI-Liste.
-          </div>
-        ` : ''}
-      </div>
-
-      <!-- Datenquelle -->
-      ${p.url ? `
-        <div style="margin-bottom:1rem;font-size:0.78rem">
-          <a href="${p.url}" target="_blank" rel="noopener noreferrer" style="color:#0d9488;text-decoration:underline">
-            🔗 Quellennachweis (OpenBeautyFacts / Markenseite) öffnen ↗
-          </a>
-        </div>
-      ` : ''}
-
-      ${(() => {
-        const similarProds = typeof findSimilarProducts === "function" ? findSimilarProducts(p.id, { limit: 3, category: "teen" }) : [];
-        if (!similarProds || similarProds.length === 0) return '';
-        return `
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:0.85rem;margin:0.8rem 0">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-              <div style="font-weight:700;font-size:0.86rem;color:#1e293b;display:flex;align-items:center;gap:6px">
-                <span>✨ Ähnliche Teenie-Alternativen</span>
-                <span style="font-size:0.7rem;background:#ccfbf1;color:#0f766e;padding:2px 6px;border-radius:4px;font-weight:700">${similarProds.length} Alternativen</span>
-              </div>
-            </div>
-            <div style="font-size:0.76rem;color:var(--muted);margin-bottom:8px">
-              Hautschonende Alternativen für Teenager mit ähnlichem Wirkstoff-Fokus:
-            </div>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              ${similarProds.map(s => {
-                const cand = s.candidate;
-                const comp = s.comp;
-                return `
-                  <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px">
-                    <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer" onclick="openProductComparisonModal('${p.id}', '${cand.id}')">
-                      ${cand.img ? `<img src="${escapeHtml(cand.img)}" alt="${escapeHtml(cand.name)}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;border:1px solid #f1f5f9;flex-shrink:0" onerror="this.style.display='none'">` : '<div style="width:36px;height:36px;border-radius:6px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">🧴</div>'}
-                      <div style="min-width:0;flex:1">
-                        <div style="font-weight:700;font-size:0.82rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                          ${escapeHtml(cand.brand || '')} ${escapeHtml(cand.name || '')}
-                        </div>
-                        <div style="font-size:0.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                          <span style="font-weight:700;color:#0f766e">✨ ${comp.score}% Match</span>
-                          ${comp.sharedActives.length > 0 ? ` · ${escapeHtml(comp.sharedActives.map(a => a.label.split('(')[0].trim()).slice(0, 2).join(', '))}` : ''}
-                        </div>
-                      </div>
-                    </div>
-                    <button type="button" class="btn-text" style="font-size:0.72rem;padding:4px 8px;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;border-radius:6px;font-weight:700;flex-shrink:0" onclick="openProductComparisonModal('${p.id}', '${cand.id}')">
-                      ⚖️ Vergleichen
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      })()}
-
-      <!-- Disclaimer -->
-      <div style="font-size:0.73rem;color:var(--muted);text-align:center;margin-bottom:10px">
-        ⚖️ ${window.APP_DISCLAIMER || "Keine Therapie — dein Ratgeber für Einkauf & Layering."}
-      </div>
-
-      <!-- Action Button -->
-      <div style="display:flex;gap:8px">
-        ${inCabinet ? `
-          <button class="btn-text" style="flex:1;background:#fee2e2;color:#991b1b;padding:10px;border-radius:10px;font-weight:700" 
-            onclick="removeTeenProduct('${p.id}', '${p.slot}'); closeModal()">
-            Aus dem Schrank entfernen
-          </button>
-        ` : `
-          <button class="btn-text" style="flex:1;background:var(--ok);color:#F7F4D5;padding:10px;border-radius:10px;font-weight:700" 
-            onclick="addTeenProduct('${p.id}', '${p.slot}'); closeModal()">
-            + In den Schrank stellen
-          </button>
-        `}
-      </div>
-    </div>
-  `;
-
-  showModalSheet(modalHTML);
-}
-
-// Modal: Educational Teenie Guide
+function openTeenProductDetail(prodId) { return evidenceProductModal(prodId, typeof appState !== "undefined" ? appState.tab : "am"); }
 
 function openAddProductModal(defaultTarget = "am", initialCat = "all", initialSearch = "") {
   let searchVal = initialSearch ? String(initialSearch).trim() : "";
@@ -1177,8 +783,8 @@ function openAddProductModal(defaultTarget = "am", initialCat = "all", initialSe
         <div class="alt-card" style="padding:0.75rem 0.9rem;cursor:pointer;display:flex;align-items:center;gap:10px" onclick="openProductDetail('${p.id}')">
           ${p.img ? `<img src="${escapeHtml(p.img)}" alt="${escapeHtml(p.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;background:#fff;flex-shrink:0" onerror="this.style.display='none'">` : ''}
           <div style="flex:1;min-width:0;margin-right:10px">
-            <div style="font-weight:600;font-size:0.9rem">${p.brand} ${p.name}</div>
-            <div style="font-size:0.78rem;color:var(--muted)">Wirkstoff: ${p.wirk} · <span style="color:var(--ok)">${p.store || 'DACH'}</span>${p.price ? ` · <span style="font-weight:700;color:#16a34a">${(typeof formatLivePrice==="function"?escapeHtml(formatLivePrice(p.price)||""):(typeof p.price==="object"?"":escapeHtml(p.price||"")))}</span>` : ''}</div>
+            <div style="font-weight:600;font-size:0.9rem">${escapeHtml(p.brand)} ${escapeHtml(p.name)}</div>
+            <div style="font-size:0.78rem;color:var(--muted)">Wirkstoff: ${escapeHtml(p.wirk)} · <span style="color:var(--ok)">${escapeHtml(p.store || 'DACH')}</span>${p.price ? ` · <span style="font-weight:700;color:#16a34a">${(typeof formatLivePrice==="function"?escapeHtml(formatLivePrice(p.price)||""):(typeof p.price==="object"?"":escapeHtml(p.price||"")))}</span>` : ''}</div>
             ${badges.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${badges.join("")}</div>` : ''}
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0" onclick="event.stopPropagation()">
@@ -1252,18 +858,8 @@ function openAddProductModal(defaultTarget = "am", initialCat = "all", initialSe
             window.currentLiveDmResults = liveDmItems;
             window.dmResultsMap = window.dmResultsMap || {};
             liveDmItems.forEach(pr => {
-              if (pr && pr.id) {
-                window.dmResultsMap[pr.id] = pr;
-                if (typeof appState === "object") {
-                  appState.customProducts = appState.customProducts || {};
-                  appState.customProducts[pr.id] = pr;
-                }
-                if (typeof DB === "object" && !DB[pr.id]) {
-                  DB[pr.id] = pr;
-                }
-              }
+              if (pr && pr.id) window.dmResultsMap[pr.id] = pr;
             });
-            if (typeof saveState === "function") saveState();
             liveDmLoading = false;
             if (resEl) resEl.innerHTML = renderListHtml();
           } else {
@@ -1305,18 +901,8 @@ function openAddProductModal(defaultTarget = "am", initialCat = "all", initialSe
         window.currentLiveDmResults = liveDmItems;
         window.dmResultsMap = window.dmResultsMap || {};
         liveDmItems.forEach(pr => {
-          if (pr && pr.id) {
-            window.dmResultsMap[pr.id] = pr;
-            if (typeof appState === "object") {
-              appState.customProducts = appState.customProducts || {};
-              appState.customProducts[pr.id] = pr;
-            }
-            if (typeof DB === "object" && !DB[pr.id]) {
-              DB[pr.id] = pr;
-            }
-          }
+          if (pr && pr.id) window.dmResultsMap[pr.id] = pr;
         });
-        if (typeof saveState === "function") saveState();
         liveDmLoading = false;
         if (resEl) resEl.innerHTML = renderListHtml();
       } else {
@@ -1937,12 +1523,12 @@ function openScanModal() {
         <span class="sim-cat">Serum</span>
       </div>
 
-      <div class="sim-item" onclick="showVerdict('cleanGlow')">
+      <div class="sim-item" onclick="showVerdict('cGlow')">
         <div>
-          <div class="sim-name">Clean Glow Zitrus Peeling-Öl</div>
-          <div class="sim-brand">Duftstoff- & Ätherisches Öl Produkt</div>
+          <div class="sim-name">Geek &amp; Gorgeous C-Glow (15% Vitamin C)</div>
+          <div class="sim-brand">L-Ascorbinsäure pH 3,0–3,4 · dm / Online</div>
         </div>
-        <span class="sim-cat" style="background:#fae5e5;color:#922222">Reiz</span>
+        <span class="sim-cat">Vit C</span>
       </div>
     </div>
 
@@ -2079,7 +1665,7 @@ function openScanModal() {
         return `
           <div class="sim-item" onclick="${clickAction}">
             <div style="flex:1;min-width:0;margin-right:10px">
-              <div class="sim-name">${p.brand} ${p.name}</div>
+              <div class="sim-name">${escapeHtml(p.brand)} ${escapeHtml(p.name)}</div>
               <div class="sim-brand">${p.wirk || p.slot || 'Pflege'} · ${p.store || p.countries || 'EU'}${p.ean ? ' · EAN: ' + p.ean : ''}</div>
               ${badges.length ? `<div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap">${badges.join("")}</div>` : ''}
             </div>
@@ -2134,7 +1720,7 @@ function openCustomProductModal(initialQuery = "") {
 
       <div>
         <label style="font-size:0.78rem;font-weight:700;color:var(--ink)">Produktname</label>
-        <input type="text" id="custName" class="search-input" value="${defaultName}" placeholder="z. B. Ultra Sensitive Waschbalsam..." style="margin-top:3px">
+        <input type="text" id="custName" class="search-input" value="${escapeHtml(defaultName)}" placeholder="z. B. Ultra Sensitive Waschbalsam..." style="margin-top:3px">
       </div>
 
       <div>
@@ -2149,7 +1735,7 @@ function openCustomProductModal(initialQuery = "") {
 
       <div>
         <label style="font-size:0.78rem;font-weight:700;color:var(--ink)">EAN-Barcode (optional)</label>
-        <input type="text" id="custEan" class="search-input" value="${defaultEan}" placeholder="z. B. 4010355..." style="margin-top:3px">
+        <input type="text" id="custEan" class="search-input" value="${escapeHtml(defaultEan)}" placeholder="z. B. 4010355..." style="margin-top:3px">
       </div>
 
       <div>
@@ -2232,12 +1818,12 @@ function saveCustomProductAndCheck() {
   const kat = document.getElementById("custKat")?.value || "creme";
   const ean = (document.getElementById("custEan")?.value || "").trim();
   const inci = (document.getElementById("custInci")?.value || "").trim();
-  const ff = document.getElementById("custFf")?.checked ? true : null;
+  const ff = document.getElementById("custFf") ? !!document.getElementById("custFf").checked : null;
   const rawNc = document.getElementById("custNc")?.checked ? true : null;
   const cf = document.getElementById("custCf")?.checked ? true : null;
 
   const cAnalysis = inci && typeof analyzeInciComedogenicity === "function" ? analyzeInciComedogenicity(inci) : null;
-  const nc = cAnalysis ? (cAnalysis.maxScore <= 1) : rawNc;
+  const nc = cAnalysis && cAnalysis.hasInci ? (cAnalysis.maxScore <= 1) : rawNc;
 
   const isCf = (cf === true) || isBrandCrueltyFree(brand);
   const cfBasis = isCf ? (isBrandCrueltyFree(brand) ? "CFI Leaping Bunny (genehmigte Marke)" : "Manuell deklariert") : "";
@@ -2262,13 +1848,14 @@ function saveCustomProductAndCheck() {
     ff,
     ean,
     inci: inci || undefined,
-    comedogenicScore: cAnalysis ? cAnalysis.maxScore : (nc ? 0 : 2),
+    comedogenicScore: cAnalysis && cAnalysis.hasInci ? cAnalysis.maxScore : null,
     store: "Eigene Erfassung · EU-Handel",
     notes: isCf ? "Marke erfüllt CFI / Leaping Bunny Kriterien." : "Individuell über den Scanner erfasst."
   };
   if (typeof enrichProductClasses === "function") enrichProductClasses(DB[id]);
   if (!appState.customProducts) appState.customProducts = {};
   appState.customProducts[id] = DB[id];
+  if (typeof saveState === "function") saveState();
 
   showVerdict(id);
 }
@@ -2280,6 +1867,11 @@ function addCandidateToCabinet(prodOrId) {
     ? prodOrId
     : ((typeof resolveProfileCabinetProduct === "function" ? resolveProfileCabinetProduct(prodOrId) : null) || (typeof DB === "object" ? DB[prodOrId] : null));
   if (!p) return;
+  if (p._deeplinkOnly) {
+    if (p.url && /^https:\/\//.test(p.url)) window.open(p.url, "_blank", "noopener,noreferrer");
+    else if (typeof showToast === "function") showToast("Bitte im Onlineshop suchen und Produkt manuell erfassen.");
+    return;
+  }
   const activeProfile = typeof getActiveProfile === "function" ? getActiveProfile() : null;
   const profileCat = activeProfile ? activeProfile.category : (appState.profile || "adult");
 
@@ -2290,7 +1882,7 @@ function addCandidateToCabinet(prodOrId) {
     return;
   }
 
-  const id = p.id || prodId;
+  const id = p.id || (typeof prodOrId === "string" ? prodOrId : "custom_" + Date.now());
   if (typeof appState === "object") {
     appState.customProducts = appState.customProducts || {};
     appState.customProducts[id] = p;
@@ -2318,7 +1910,9 @@ function addCandidateToCabinet(prodOrId) {
     if (appState.tab === "am") {
       if (!appState.am.includes(id)) appState.am.push(id);
     } else {
-      if (!appState.pm_c.includes(id)) appState.pm_c.push(id);
+      const pmKey = appState.useSkinCycling ? ("pm_" + (appState.pmMode || "a")) : "pm_a";
+      if (!Array.isArray(appState[pmKey])) appState[pmKey] = [];
+      if (!appState[pmKey].includes(id)) appState[pmKey].push(id);
     }
   }
   if (typeof sortRoutine === "function") {
@@ -2432,15 +2026,7 @@ function handleScanScreenEan() {
   }
 }
 
-function escapeHtml(str) {
-  if (!str) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
+// escapeHtml is provided globally by js/state.js
 // Use the same ingredient and evidence view for every age group.
 openBabyProductDetail = evidenceProductModal;
 openTeenProductDetail = evidenceProductModal;

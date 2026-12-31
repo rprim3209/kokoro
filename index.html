@@ -11,10 +11,11 @@
 <title>Kokoro – dein Kosmetikschrank</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20260923-banner1">
-<link rel="stylesheet" href="css/screens.css?v=20260923-ideal1">
-<link rel="stylesheet" href="css/refinement.css?v=1">
-<link rel="stylesheet" href="css/header.css">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232F5D56'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='34' font-weight='700' fill='%23ffffff'%3EK%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css?v=20261230-ios1">
+<link rel="stylesheet" href="css/screens.css?v=20261230-ios1">
+<link rel="stylesheet" href="css/refinement.css?v=20261230-ios2">
+<link rel="stylesheet" href="css/header.css?v=20261230-ios1">
 </head>
 <body>
 
@@ -26,14 +27,14 @@
     <div class="brand" onclick="switchScreen('start')" style="cursor:pointer" title="Zurück zum Start">Kokoro
       <span>dein Kosmetikschrank</span>
     </div>
-    <div class="header-tools" style="display:flex;align-items:center;gap:8px">
+    <div class="header-tools">
       <button type="button" id="langToggle" class="lang-switch" data-i18n-skip onclick="toggleAppLanguage()" aria-pressed="false" aria-label="English off. Tap to switch the app to English.">
         <span class="lang-switch-label lang-switch-de">DE</span>
         <span class="lang-switch-track" aria-hidden="true"><span class="lang-switch-knob"></span></span>
         <span class="lang-switch-label lang-switch-en">EN</span>
       </button>
-      <div id="katalogStatusBadge" onclick="showKatalogStatusModal()" style="font-size:0.72rem;padding:3px 9px;border-radius:6px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:5px;background:#fef3c7;color:#92400e;border:1px solid rgba(0,0,0,0.06)" title="Katalog-Status">
-        <span style="font-size:0.6rem">●</span> <span id="katalogStatusText">Lade Katalog…</span>
+      <div id="katalogStatusBadge" class="catalog-status-pill" onclick="showKatalogStatusModal()" title="Katalog-Status">
+        <span class="status-dot-mini" aria-hidden="true"></span> <span id="katalogStatusText">Lade Katalog…</span>
       </div>
       <div class="guard-badge" id="btnGuardInfo">
         <div class="pulse-dot"></div>
@@ -52,19 +53,19 @@
 <nav class="bottom-bar" aria-label="Hauptnavigation">
   <div class="bottom-nav">
     <button class="nav-tab-btn" id="navTab_start" onclick="switchScreen('start')" title="Startseite & Triage">
-      <span class="tab-icon">🏠</span>
+      <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-label">Start</span>
     </button>
     <button class="nav-tab-btn active" id="navTab_cabinet" onclick="switchScreen('cabinet')" title="Mein Schrank & Routine">
-      <span class="tab-icon">🧴</span>
+      <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-label">Schrank</span>
     </button>
     <button class="nav-tab-btn" id="navTab_scan" onclick="switchScreen('scan')" title="Barcode-Scanner & INCI-Urteil">
-      <span class="tab-icon">📷</span>
+      <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-label">Scan</span>
     </button>
     <button class="nav-tab-btn" id="navTab_settings" onclick="switchScreen('settings')" title="Optionen & Profile verwalten">
-      <span class="tab-icon">⚙️</span>
+      <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-label">Optionen</span>
     </button>
   </div>
@@ -78,26 +79,26 @@
 <div id="modalContainer"></div>
 
 <!-- Modular JavaScript Files -->
-<script src="js/vendor/zxing.min.js?v=20260922-schrank1"></script>
-<script src="js/data-safety.js?v=1"></script>
-<script src="js/catalog.js?v=20260923-start2"></script>
-<script src="js/live-retail.js?v=20260922-schrank1"></script>
-<script src="js/state.js?v=20260923-share1"></script>
-<script src="js/evidence-engine.js?v=1"></script>
-<script src="js/evidence-ui.js?v=1"></script>
-<script src="js/rules.js?v=20260923-ampel2"></script>
-<script src="js/budget-planner.js?v=1"></script>
-<script src="js/ideal-routines.js?v=20260923-ideal1"></script>
-<script src="js/screens/start.js?v=20260923-start2"></script>
-<script src="js/screens/cabinet.js?v=20260923-banner1"></script>
-<script src="js/screens/scan.js?v=20260923-ux4"></script>
-<script src="js/screens/settings.js?v=20260923-share1"></script>
-<script src="js/screens/quiz.js?v=20260923-share1"></script>
-<script src="js/i18n.js?v=20260923-banner1"></script>
-<script src="js/i18n-current.js?v=1"></script>
-<script src="js/app.js?v=20260923-lang5"></script>
+<script src="js/vendor/zxing.min.js?v=20261230-ios1"></script>
+<script src="js/data-safety.js?v=20261230-ios1"></script>
+<script src="js/catalog.js?v=20261230-ios1"></script>
+<script src="js/live-retail.js?v=20261230-ios1"></script>
+<script src="js/state.js?v=20261230-ios1"></script>
+<script src="js/evidence-engine.js?v=20261230-ios1"></script>
+<script src="js/evidence-ui.js?v=20261230-ios1"></script>
+<script src="js/rules.js?v=20261230-ios1"></script>
+<script src="js/budget-planner.js?v=20261230-ios1"></script>
+<script src="js/ideal-routines.js?v=20261230-ios1"></script>
+<script src="js/screens/start.js?v=20261230-ios1"></script>
+<script src="js/screens/cabinet.js?v=20261230-ios1"></script>
+<script src="js/screens/scan.js?v=20261230-ios1"></script>
+<script src="js/screens/settings.js?v=20261230-ios1"></script>
+<script src="js/screens/quiz.js?v=20261230-ios1"></script>
+<script src="js/i18n.js?v=20261230-ios1"></script>
+<script src="js/i18n-current.js?v=20261230-ios1"></script>
+<script src="js/app.js?v=20261230-ios1"></script>
 
-<script src="js/catalog-browser.js?v=1"></script>
-<script src="js/refinement.js?v=1"></script>
+<script src="js/catalog-browser.js?v=20261230-ios1"></script>
+<script src="js/refinement.js?v=20261230-ios1"></script>
 </body>
 </html>

@@ -49,7 +49,7 @@ const IDEAL_ROUTINES = {
     pm_a: [
       { slotKey: "reiniger", slotName: "1. Reinigung", prodId: "isanaWash", why: "Befreit verstopfte Poren von Talg und Umweltschmutz" },
       { slotKey: "active", slotName: "2. Poren-Peeling", prodId: "bha", why: "2% Salicylsäure (BHA) dringt fettlöslich in die Pore ein und löst Talgpfropfen" },
-      { slotKey: "creme", slotName: "3. Nachtpflege", prodId: "baleaAqua", why: "Ölfreies Hydro-Gel beruhigt die Haut nach dem Peeling" }
+      { slotKey: "creme", slotName: "3. Nachtpflege", prodId: "ordinaryNmfBetaGlucan", why: "Parfümfreie Gel-Creme mit Beta-Glucan & Ceramiden nach dem Peeling" }
     ],
     pm_b: [
       { slotKey: "reiniger", slotName: "1. Reinigung", prodId: "isanaWash", why: "Reizarme Porenreinigung" },
@@ -59,7 +59,7 @@ const IDEAL_ROUTINES = {
     pm_c: [
       { slotKey: "reiniger", slotName: "1. Reinigung", prodId: "isanaWash", why: "Sanfte Reinigung für die Barriere-Ruhe" },
       { slotKey: "serum", slotName: "2. Feuchtigkeitspuffer", prodId: "ha", why: "Pralle Feuchtigkeit ohne komedogene Lipide" },
-      { slotKey: "creme", slotName: "3. Feuchtigkeitsgel", prodId: "baleaAqua", why: "Erholung und Erfrischung für die Hornschicht" }
+      { slotKey: "creme", slotName: "3. Feuchtigkeitsgel", prodId: "ordinaryNmfBetaGlucan", why: "Leichte, parfümfreie Gel-Creme für die Barriere-Ruhe" }
     ],
     pm: [
       { slotKey: "reiniger", slotName: "1. Reinigung", prodId: "isanaWash", why: "Befreit verstopfte Poren von Talg und Umweltschmutz" },
@@ -87,7 +87,7 @@ const IDEAL_ROUTINES = {
     pm_b: [
       { slotKey: "reiniger", slotName: "1. Reinigung", prodId: "ceraveWash", why: "Ultra-schonende Feuchtreinigung" },
       { slotKey: "serum", slotName: "2. Tiefen-Hydrator", prodId: "noHydrator", why: "Ectoin & Panthenol zur tiefenwirksamen Feuchtigkeitsspeicherung" },
-      { slotKey: "creme", slotName: "3. Ceramid-Reparatur", prodId: "ceraveCreme", why: "Intensive Lipid-Reparatur für die geschwächte Hautbarriere" }
+      { slotKey: "creme", slotName: "3. Ceramid-Reparatur", prodId: "ceraveMoist", why: "Intensive Lipid-Reparatur für die geschwächte Hautbarriere" }
     ],
     pm_c: [
       { slotKey: "reiniger", slotName: "1. Reinigung", prodId: "ceraveWash", why: "Reizarme Reinigung für die Erholungsnacht" },
@@ -137,7 +137,7 @@ const IDEAL_ROUTINES = {
 
 const TEEN_IDEAL_ROUTINE = [
   { slotKey: "reiniger", slotName: "1. Milde Reinigung", prodId: "t_item_24", title: "CeraVe Ausgleichender Reinigungsschaum", why: "Befreit von Talg & Schmutz ohne die Barriere anzugreifen · Ohne aggressives Alkohol-Gel" },
-  { slotKey: "active", slotName: "2. Gezielter Wirkstoff", prodId: "t_item_52", title: "Eucerin DERMOPURE Klärendes Tonic", why: "Sanfte Salicylsäure (BHA) gegen Mitesser · Verhindert Pickel ohne aggressive Anti-Aging-Stoffe" },
+  { slotKey: "active", slotName: "2. Gezielter Wirkstoff", prodId: "t_item_52", title: "Eucerin DERMOPURE Klärendes Tonic", why: "2% Milchsäure (AHA) klärt mild & parfümfrei · Verhindert Unreinheiten ohne aggressive Anti-Aging-Stoffe" },
   { slotKey: "creme", slotName: "3. Leichte Feuchtigkeit", prodId: "t_item_25", title: "CeraVe Feuchtigkeitsspendendes HA Water Gel", why: "Ölfreie Feuchtigkeit mit Hyaluron & Ceramiden – schützt vor Schuppen & Spannungsgefühl" },
   { slotKey: "spf", slotName: "4. Täglicher Sonnenschutz", prodId: "t_item_17", title: "Bioderma Photoderm AKN Mat LSF 30", why: "Mattierender Schutz gegen Pickelmale (PIH) & UV-Schäden · DE/AT/EU" }
 ];
@@ -185,7 +185,7 @@ function setIdealRoutineType(typeId) {
   saveState();
   renderMain();
   const rName = (IDEAL_ROUTINES[typeId] && IDEAL_ROUTINES[typeId].name) || sub;
-  showToast(`🪵 Hauttyp auf <strong>${rName}</strong> umgestellt!`);
+  showToast(`Hauttyp auf <strong>${rName}</strong> umgestellt!`);
 }
 
 function setIdealRoutineComplexity(comp) {
@@ -251,8 +251,8 @@ function getIdealRoutineSteps(routine, tab, complexity, specificPmMode) {
     if (isAM) {
       if (id === "oily_pores") {
         return [
-          { slotKey: "reiniger", slotName: "1. Milde Reinigung", prodId: "isanaPure", why: "Sanfter Schaum klärt überschüssigen Talg ohne Rückfettungsschub." },
-          { slotKey: "spf", slotName: "2. Mattierender LSF 50+", prodId: "niveaSunMatt", why: "Breitbandschutz mit mattierendem Finish – schützt vor Sebum-Oxidation." }
+          { slotKey: "reiniger", slotName: "1. Milde Reinigung", prodId: "isanaWash", why: "Sanfter Schaum klärt überschüssigen Talg ohne Rückfettungsschub." },
+          { slotKey: "spf", slotName: "2. Mattierender LSF 50+", prodId: "baleaSpf", why: "Breitbandschutz mit mattierendem Finish – schützt vor Sebum-Oxidation." }
         ];
       } else if (id === "dry_fragile") {
         return [
@@ -287,25 +287,25 @@ function getIdealRoutineSteps(routine, tab, complexity, specificPmMode) {
       } else if (id === "oily_pores") {
         if (currentPmMode === "b") {
           return [
-            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaPure", why: "Befreit verstopfte Poren von Talg und Schmutz." },
+            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaWash", why: "Befreit verstopfte Poren von Talg und Schmutz." },
             { slotKey: "active", slotName: "2. Sebum-Regulator", prodId: "bbomb", why: "10% Niacinamid + Zink: Reguliert Talgproduktion und verfeinert Poren." }
           ];
         } else if (currentPmMode === "c") {
           return [
-            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaPure", why: "Sanfte Reinigung für die Barriere-Ruhe." },
-            { slotKey: "creme", slotName: "2. Ölfreies Hydro-Gel", prodId: "baleaAqua", why: "Leichte Erfrischung ohne Fettfilm." }
+            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaWash", why: "Sanfte Reinigung für die Barriere-Ruhe." },
+            { slotKey: "creme", slotName: "2. Ölfreies Hydro-Gel", prodId: "ordinaryNmfBetaGlucan", why: "Parfümfreie, leichte Gel-Creme ohne Fettfilm." }
           ];
         } else {
           return [
-            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaPure", why: "Befreit verstopfte Poren von Talg und Schmutzpartikeln." },
-            { slotKey: "active", slotName: "2. Poren-Peeling (BHA)", prodId: "bhaLiquid", why: "2% Salicylsäure dringt in die Poren ein und löst Talgpfropfen." }
+            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaWash", why: "Befreit verstopfte Poren von Talg und Schmutzpartikeln." },
+            { slotKey: "active", slotName: "2. Poren-Peeling (BHA)", prodId: "bha", why: "2% Salicylsäure dringt in die Poren ein und löst Talgpfropfen." }
           ];
         }
       } else if (id === "dry_fragile") {
         if (currentPmMode === "b") {
           return [
             { slotKey: "reiniger", slotName: "1. Barriere-Reinigung", prodId: "ceraveWash", why: "Milde Lotion reinigt ohne transepidermalen Wasserverlust." },
-            { slotKey: "creme", slotName: "2. Ceramid-Reparatur", prodId: "ceraveCreme", why: "3 essenzielle Ceramide reparieren die Barriere über Nacht." }
+            { slotKey: "creme", slotName: "2. Ceramid-Reparatur", prodId: "ceraveMoist", why: "3 essenzielle Ceramide reparieren die Barriere über Nacht." }
           ];
         } else if (currentPmMode === "c") {
           return [
@@ -333,7 +333,7 @@ function getIdealRoutineSteps(routine, tab, complexity, specificPmMode) {
         } else {
           return [
             { slotKey: "reiniger", slotName: "1. Milde Reinigung", prodId: "baleaWash", why: "Sanfte Reinigung befreit die Haut von Rückständen des Tages." },
-            { slotKey: "active", slotName: "2. Sanftes Peeling (BHA)", prodId: "bhaLiquid", why: "Löst abgestorbene Hautschüppchen für glatte Haut." }
+            { slotKey: "active", slotName: "2. Sanftes Peeling (BHA)", prodId: "bha", why: "Löst abgestorbene Hautschüppchen für glatte Haut." }
           ];
         }
       }
@@ -342,14 +342,14 @@ function getIdealRoutineSteps(routine, tab, complexity, specificPmMode) {
     if (isAM) {
       if (id === "oily_pores") {
         return [
-          { slotKey: "reiniger", slotName: "1. Milde Reinigung", prodId: "isanaPure", why: "Sanfter Schaum klärt Talg reizarm." },
+          { slotKey: "reiniger", slotName: "1. Milde Reinigung", prodId: "isanaWash", why: "Sanfter Schaum klärt Talg reizarm." },
           { slotKey: "active", slotName: "2. Sebum-Regulator", prodId: "bbomb", why: "10% Niacinamid + Zink normalisiert die Talgproduktion." },
-          { slotKey: "spf", slotName: "3. Mattierender LSF 50+", prodId: "niveaSunMatt", why: "Schützt vor UV-Schäden und verhindert Glanz." }
+          { slotKey: "spf", slotName: "3. Mattierender LSF 50+", prodId: "baleaSpf", why: "Schützt vor UV-Schäden und verhindert Glanz." }
         ];
       } else if (id === "dry_fragile") {
         return [
           { slotKey: "reiniger", slotName: "1. Feuchtreinigung", prodId: "ceraveWash", why: "Schont die empfindliche Barriere." },
-          { slotKey: "serum", slotName: "2. Tiefen-Hydrator", prodId: "liquidHydrator", why: "Ectoin & Feuchtigkeitsfaktoren binden Wasser in der Hornschicht." },
+          { slotKey: "serum", slotName: "2. Tiefen-Hydrator", prodId: "noHydrator", why: "Ectoin & Feuchtigkeitsfaktoren binden Wasser in der Hornschicht." },
           { slotKey: "spf", slotName: "3. Creme-LSF 50+", prodId: "anthelios", why: "Höchster UVA-Schutz mit nährender Textur." }
         ];
       } else if (id === "healthy_glow") {
@@ -391,29 +391,29 @@ function getIdealRoutineSteps(routine, tab, complexity, specificPmMode) {
       } else if (id === "oily_pores") {
         if (currentPmMode === "b") {
           return [
-            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaPure", why: "Befreit die Poren ohne Austrocknung." },
+            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaWash", why: "Befreit die Poren ohne Austrocknung." },
             { slotKey: "active", slotName: "2. Sebum-Regulator", prodId: "bbomb", why: "10% Niacinamid + Zink normalisiert die Talgproduktion." },
             { slotKey: "creme", slotName: "3. Leichte Feuchtigkeit", prodId: "isanaCreme", why: "Spendet Feuchtigkeit ohne Fettglanz." }
           ];
         } else if (currentPmMode === "c") {
           return [
-            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaPure", why: "Sanfte Reinigung für die Erholungsnacht." },
+            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaWash", why: "Sanfte Reinigung für die Erholungsnacht." },
             { slotKey: "serum", slotName: "2. Feuchtigkeitspuffer", prodId: "ha", why: "Hyaluron spendet pralle Feuchtigkeit." },
-            { slotKey: "creme", slotName: "3. Ölfreies Hydro-Gel", prodId: "baleaAqua", why: "Ölfreie Feuchtigkeit ohne Porenverstopfung." }
+            { slotKey: "creme", slotName: "3. Ölfreies Hydro-Gel", prodId: "ordinaryNmfBetaGlucan", why: "Parfümfreie Beta-Glucan Gel-Creme ohne Porenverstopfung." }
           ];
         } else {
           return [
-            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaPure", why: "Befreit die Poren ohne Austrocknung." },
-            { slotKey: "active", slotName: "2. Poren-Peeling (BHA)", prodId: "bhaLiquid", why: "Salicylsäure beugt Mitessern und Glanz vor." },
-            { slotKey: "creme", slotName: "3. Leichtes Gel", prodId: "baleaAqua", why: "Ölfreie Feuchtigkeit ohne Porenverstopfung." }
+            { slotKey: "reiniger", slotName: "1. Klärende Reinigung", prodId: "isanaWash", why: "Befreit die Poren ohne Austrocknung." },
+            { slotKey: "active", slotName: "2. Poren-Peeling (BHA)", prodId: "bha", why: "Salicylsäure beugt Mitessern und Glanz vor." },
+            { slotKey: "creme", slotName: "3. Leichtes Gel", prodId: "ordinaryNmfBetaGlucan", why: "Parfümfreie Beta-Glucan Gel-Creme ohne Porenverstopfung." }
           ];
         }
       } else if (id === "dry_fragile") {
         if (currentPmMode === "b") {
           return [
             { slotKey: "reiniger", slotName: "1. Barriere-Reinigung", prodId: "ceraveWash", why: "Schonende Reinigung mit Ceramiden." },
-            { slotKey: "serum", slotName: "2. Tiefen-Hydrator", prodId: "liquidHydrator", why: "Füllt die Feuchtigkeitsspeicher der Haut auf." },
-            { slotKey: "creme", slotName: "3. Ceramid-Creme", prodId: "ceraveCreme", why: "3 essenzielle Ceramide reparieren die Barriere über Nacht." }
+            { slotKey: "serum", slotName: "2. Tiefen-Hydrator", prodId: "noHydrator", why: "Füllt die Feuchtigkeitsspeicher der Haut auf." },
+            { slotKey: "creme", slotName: "3. Ceramid-Creme", prodId: "ceraveMoist", why: "3 essenzielle Ceramide reparieren die Barriere über Nacht." }
           ];
         } else if (currentPmMode === "c") {
           return [
@@ -445,7 +445,7 @@ function getIdealRoutineSteps(routine, tab, complexity, specificPmMode) {
         } else {
           return [
             { slotKey: "reiniger", slotName: "1. Milde Reinigung", prodId: "baleaWash", why: "Milde, rückstandsfreie Gesichtsreinigung." },
-            { slotKey: "active", slotName: "2. Sanftes Peeling (BHA)", prodId: "bhaLiquid", why: "Entfernt abgestorbene Hautschüppchen für glatte Textur & Glow." },
+            { slotKey: "active", slotName: "2. Sanftes Peeling (BHA)", prodId: "bha", why: "Entfernt abgestorbene Hautschüppchen für glatte Textur & Glow." },
             { slotKey: "creme", slotName: "3. Regenerationscreme", prodId: "baleaCreme", why: "Stärkt die Barriere für den nächsten Tag." }
           ];
         }
@@ -1494,8 +1494,17 @@ const PRODUCT_PRICE_MAP = {
   ha: 9.95,
   noHydrator: 9.95,
   bbomb: 8.50,
-  apad: 10.50,
+  apad: 11.80,
   aza: 12.00,
+  baleaAqua: 2.95,
+  cGlow: 12.50,
+  aGame5: 13.80,
+  ordinaryCopper: 34.90,
+  ordinaryNmfBetaGlucan: 14.40,
+  cicaplastB5: 9.95,
+  ceraveSaWash: 12.95,
+  benzaknen5: 10.95,
+  cordesVas: 0.00,
   purito: 18.00,
   sebium: 16.00,
   anthelios: 19.00,
@@ -1871,7 +1880,7 @@ function calculateBudgetRoutine(budget,skinTypeId='acne_barrier'){
 const profile=getActiveProfile();const category=profile?.category||'adult';const complexity=profile?.complexity||appState[category==='adult'?'routineComplexity':category+'Complexity']||'basis';const maxProducts={minimal:2,basis:3,comprehensive:5}[complexity]||3;
 const definition=BUDGET_ROUTINE_TIERS[skinTypeId]||BUDGET_ROUTINE_TIERS.acne_barrier;const owned=evidenceCurrentIds();const candidates=[];
 for(const id of owned){const p=evidenceResolve(id);if(!p)continue;candidates.push({...p,slot:p.slot||(p.kat==='active'||p.kat==='serum'?'active':p.kat),slotName:p.slot||p.kat,price:PRODUCT_PRICE_MAP[id]??null,am:(appState.am||[]).includes(id),pm:getActivePMList().includes(id),why:'Bereits in deinem Schrank.'});}
-for(const tier of Object.values(definition.tiers||{}))for(const item of tier.items||[]){const p=evidenceResolve(item.id);if(!p||!['reiniger','creme','spf','windel'].includes(item.slot)||!quizCandidateMatches(p,profile))continue;const price=PRODUCT_PRICE_MAP[item.id];if(!Number.isFinite(price)||price<=0)continue;candidates.push({...p,...item,price,why:'Ergänzt die Funktion '+item.slotName+'. Berücksichtigt hinterlegte Produktwünsche; Preis als Richtwert.'});}
+for(const tier of Object.values(definition.tiers||{}))for(const item of tier.items||[]){const p=evidenceResolve(item.id);if(!p||!['reiniger','creme','spf','windel','haar'].includes(item.slot)||!quizCandidateMatches(p,profile))continue;const price=PRODUCT_PRICE_MAP[item.id];if(!Number.isFinite(price)||price<=0)continue;candidates.push({...p,...item,price,why:'Ergänzt die Funktion '+item.slotName+'. Berücksichtigt hinterlegte Produktwünsche; Preis als Richtwert.'});}
 const result=KokoroBudget.plan({budget,maxProducts,candidates,owned});return {...result,skinTypeId:definition.id,skinTypeName:definition.name,tierLevel:'budget',tierName:'Nach Bedarf, nicht nach Preisstufe'};}
 
 let currentBudgetSkinType = "acne_barrier";
@@ -1899,7 +1908,7 @@ function setBudgetRoutineSkinType(skinType) {
   renderBudgetRoutineModalContent();
 }
 
-function renderBudgetRoutineModalContent(){const r=calculateBudgetRoutine(currentBudgetAmount,currentBudgetSkinType);showModalSheet('<h2>Deine Routine im Budget</h2><p>Maximal '+r.maxProducts+' Produkte, wie in deinem Profil gewählt. Ein höheres Budget fügt keine zusätzlichen Schritte hinzu. Vorhandene Produkte haben Vorrang.</p><label for="budgetCustomInput">Budget für neue Produkte (€)</label><input id="budgetCustomInput" type="number" min="0" max="500" value="'+r.budget+'" onchange="setBudgetRoutineBudget(this.value)"><div class="budget-pills">'+[20,35,50,75].map(n=>'<button class="budget-pill '+(n===r.budget?'active':'')+'" onclick="setBudgetRoutineBudget('+n+')">'+n+' €</button>').join('')+'</div><div class="budget-summary"><strong>'+r.products.length+' / '+r.maxProducts+' Produkte</strong><span>Neue Käufe ca. '+r.totalCost.toFixed(2)+' €</span></div>'+r.products.map(p=>'<article class="budget-item-card"><div><strong>'+escapeHtml(p.name)+'</strong><p>'+escapeHtml(p.why)+'</p></div><span>'+(p.owned?'Vorhanden':'ca. '+p.price.toFixed(2)+' €')+'</span></article>').join('')+(r.missing.length?'<p class="status-notice">Noch nicht abgedeckt: '+r.missing.map(s=>({spf:'Sonnenschutz',reiniger:'Reinigung',creme:'Feuchtigkeit'}[s])).join(', ')+'. Deine gewählte Produktanzahl und dein Budget bleiben trotzdem verbindlich.</p>':'')+(r.overLimit?'<p class="status-notice">Dein Schrank enthält mehr Produkte als der gewählte Umfang. Vor dem Übernehmen werden die Änderungen unten berücksichtigt.</p>':'')+'<p class="evidence-scope">Preise sind Richtwerte, keine aktuellen Angebote. Vorschlag zur Organisation, keine medizinische Empfehlung. Mit „Übernehmen“ ersetzt du die bisherige Routine dieses Profils; Rückgängig ist anschließend möglich.</p><button class="evidence-primary" '+(!r.products.length?'disabled':'')+' onclick="applyBudgetRoutineToCabinet(calculateBudgetRoutine(currentBudgetAmount,currentBudgetSkinType))">Vorschlag übernehmen</button>');}
+function renderBudgetRoutineModalContent(){const r=calculateBudgetRoutine(currentBudgetAmount,currentBudgetSkinType);showModalSheet('<h2>Deine Routine im Budget</h2><p>Maximal '+r.maxProducts+' Produkte, wie in deinem Profil gewählt. Ein höheres Budget fügt keine zusätzlichen Schritte hinzu. Vorhandene Produkte haben Vorrang.</p><label for="budgetCustomInput">Budget für neue Produkte (€)</label><input id="budgetCustomInput" type="number" min="0" max="500" value="'+r.budget+'" onchange="setBudgetRoutineBudget(this.value)"><div class="budget-pills">'+[20,35,50,75].map(n=>'<button class="budget-pill '+(n===r.budget?'active':'')+'" onclick="setBudgetRoutineBudget('+n+')">'+n+' €</button>').join('')+'</div><div class="budget-summary"><strong>'+r.products.length+' / '+r.maxProducts+' Produkte</strong><span>Neue Käufe ca. '+r.totalCost.toFixed(2)+' €</span></div>'+r.products.map(p=>'<article class="budget-item-card"><div><strong>'+escapeHtml(p.name)+'</strong><p>'+escapeHtml(p.why)+'</p></div><span>'+(p.owned?'Vorhanden':'ca. '+p.price.toFixed(2)+' €')+'</span></article>').join('')+(r.missing.length?'<p class="status-notice">Noch nicht abgedeckt: '+r.missing.map(s=>({spf:'Sonnenschutz',reiniger:'Reinigung',creme:'Feuchtigkeit',windel:'Wundschutz',haar:'Haarpflege'}[s]||s)).join(', ')+'. Deine gewählte Produktanzahl und dein Budget bleiben trotzdem verbindlich.</p>':'')+(r.overLimit?'<p class="status-notice">Dein Schrank enthält mehr Produkte als der gewählte Umfang. Vor dem Übernehmen werden die Änderungen unten berücksichtigt.</p>':'')+'<p class="evidence-scope">Preise sind Richtwerte, keine aktuellen Angebote. Vorschlag zur Organisation, keine medizinische Empfehlung. Mit „Übernehmen“ ersetzt du die bisherige Routine dieses Profils; Rückgängig ist anschließend möglich.</p><button class="evidence-primary" '+(!r.products.length?'disabled':'')+' onclick="applyBudgetRoutineToCabinet(calculateBudgetRoutine(currentBudgetAmount,currentBudgetSkinType))">Vorschlag übernehmen</button>');}
 
 function applyBudgetRoutineToCabinet(result){if(!result?.products?.length||result.products.length>result.maxProducts||result.totalCost>result.budget)return;const backup=JSON.parse(JSON.stringify(appState));const category=getActiveProfile()?.category||'adult';const hasRx=evidenceCurrentIds().some(id=>evidenceResolve(id)?.rx);if(hasRx){showModalSheet('<h2>Medizinischen Plan beibehalten</h2><p>Deine Routine enthält ein Arzneimittel. Der Budgetplaner ersetzt diesen Plan nicht automatisch. Ergänze gewünschte Pflegeprodukte einzeln im Schrank.</p>');return;}
 if(category==='adult'){appState.am=result.products.filter(p=>p.am).map(p=>p.id);appState.pm_a=result.products.filter(p=>p.pm).map(p=>p.id);appState.pm_b=[];appState.pm_c=[];appState.useSkinCycling=false;}else{for(const key of Object.keys(appState[category]||{}))if(Array.isArray(appState[category][key]))appState[category][key]=[];for(const p of result.products){const slot=p.slot;if(Array.isArray(appState[category]?.[slot]))appState[category][slot].push(p.id);}}

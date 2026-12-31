@@ -6,8 +6,13 @@
   const sources = {
     differin: {title:'Differin · Fachinformation, 4.5',url:'https://www.medicines.org.uk/emc/product/921/smpc',kind:'Fachinformation'},
     nice: {title:'NICE NG198 · Akne',url:'https://www.nice.org.uk/guidance/ng198/chapter/Recommendations',kind:'Leitlinie'},
-    aad: {title:'AAD · Akneleitlinie 2024',url:'https://www.aad.org/news/updated-guidelines-acne-management',kind:'Leitlinie'},
+    aad: {title:'AAD · Akneleitlinie 2024 (JAAD)',url:'https://pubmed.ncbi.nlm.nih.gov/38300170/',kind:'Leitlinie'},
     ema: {title:'EMA · Retinoide und Schwangerschaft',url:'https://www.ema.europa.eu/en/news/updated-measures-pregnancy-prevention-during-retinoid-use',kind:'Behörde'},
+    embryotox: {title:'Embryotox · Tretinoin (topisch)',url:'https://www.embryotox.de/arzneimittel/details/ansicht/medikament/tretinoin',kind:'Fachstelle Schwangerschaft'},
+    eu2024_996: {title:'EU-VO 2024/996 · Retinol-Höchstmengen',url:'https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ:L_202400996',kind:'EU-Verordnung'},
+    eu1223: {title:'EU 1223/2009 / SCCS 2025 · Salicylsäure <3J',url:'https://health.ec.europa.eu/publications/sccs-opinion-salicylic-acid-cas-no-69-72-7-ec-no-200-712-3-childrens-exposure_en',kind:'EU-Recht & SCCS'},
+    fda_aha: {title:'FDA · Alpha-Hydroxy-Säuren & UV-Schutz',url:'https://www.fda.gov/cosmetics/cosmetic-ingredients/alpha-hydroxy-acids',kind:'Behörde'},
+    dailymed_dapsone: {title:'FDA DailyMed · Dapson topisch (7.2)',url:'https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=6ad0a949-3563-4cec-b0f1-87e2e9893693&type=display',kind:'US-Fachinformation'},
     comedo: {title:'Draelos & DiNardo 2006 · fertige Formulierungen',url:'https://pubmed.ncbi.nlm.nih.gov/16488305/',kind:'Humanstudie · begrenzter Umfang'},
     twyneo: {title:'TWYNEO · formulierte Tretinoin/BPO-Kombination',url:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=27208dff-e376-4c18-b56e-0a260f685a39',kind:'US-Fachinformation · keine EU-Freigabe'},
     fulton: {title:'Fulton 1989 · Komedogenitäts-Index & Follikelschwellung',url:'https://pubmed.ncbi.nlm.nih.gov/2529713/',kind:'Dermatologische Studie'},
@@ -15,6 +20,7 @@
   };
   const labels={konflikt:'Nicht anwenden · Grund beachten',eher_nicht:'Mit Vorsicht kombinieren',unbekannt:'Basischeck · kein bekannter Konflikt',passt:'Kein hinterlegter Konflikt erkannt'};
   const ranks={passt:0,unbekannt:1,eher_nicht:2,konflikt:3};
+
   function isAcneProfile(profile) {
     if (!profile) return false;
     const tags = Array.isArray(profile.tags) ? profile.tags.map(t => String(t).toLowerCase()) : [];
@@ -22,70 +28,207 @@
     return tags.includes('akne') || tags.includes('oily') || tags.includes('mischhaut') || tags.includes('pickel') ||
            /akne|unrein|oily|talg|seborrh|mischhaut|pickel|mitesser/i.test(text);
   }
+  function isSensitiveProfile(profile) {
+    if (!profile) return false;
+    const tags = Array.isArray(profile.tags) ? profile.tags.map(t => String(t).toLowerCase()) : [];
+    const text = [profile.name, profile.subtitle, profile.skinType, ...tags].join(' ').toLowerCase();
+    return /sensibel|sensitive|barriere-?fragil|parf[üu]mfrei|duftstofffrei|rosazea|rosacea|atop/i.test(text);
+  }
+
   function normalize(p) {
     p=p||{};
-    const text=[p.name,p.wirk,Array.isArray(p.inci)?p.inci.join(', '):p.inci].filter(Boolean).join(' ').toLowerCase();
+    const inciRaw = Array.isArray(p.inci)?p.inci.join(', '):(p.inci||p.ingredients_text||'');
+    const nameWirk = [p.name, p.wirk].filter(Boolean).join(' ').toLowerCase();
+    const text=[p.name,p.wirk,inciRaw].filter(Boolean).join(' ').toLowerCase();
+    const normText=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const groups=new Set(p.klassen||p.groups||[]);
     if(p.kat==='reiniger'||p.slot==='reiniger')groups.add('cleansing');
-    if(p.kat==='spf'||p.slot==='spf')groups.add('sunscreen');
-    const derivative=/ascorbyl|ethyl.?ascorb|ascorbyl glucoside|magnesium ascorbyl|sodium ascorbyl/.test(text);
+    if(p.kat==='spf'||p.slot==='spf'||groups.has('uv'))groups.add('sunscreen');
+    const derivative=/ascorbyl|ethyl.?ascorb|ascorbyl glucoside|magnesium ascorbyl|sodium ascorbyl/.test(normText);
     if(derivative){groups.delete('ascorbic');groups.add('vitamin_c_derivative');}
-    if(/\badapalen[e]?\b|\bepiduo\b|\bdifferin\b/.test(text)) groups.add('retinoid_rx');
-    if(/\btretinoin\b/.test(text)){groups.add('retinoid_rx');groups.add('tretinoin');}
+    else if(/\(l-\)ascorbic|\bl-ascorbic acid\b|\bascorbic acid\b|\bascorbinsaure\b|\bl-aa\b|\bc-glow\b/.test(normText)){groups.add('ascorbic');}
+    if(/\badapalen[e]?\b|\bepiduo\b|\bdifferin\b/.test(normText)) {groups.add('retinoid_rx');groups.add('adapalene');}
+    if(/\btretinoin\b|\bcordes\s*vas\b|\bretin-?a\b|\bacnatac\b/.test(normText)){groups.add('retinoid_rx');groups.add('tretinoin');}
+    if(/\b(retinol|retinaldehyd|retinaldehyde|retinal|retinyl|a-game)\b/.test(normText) && !groups.has('retinoid_rx')) groups.add('retinoid_cos');
+    if(/\b(benzoyl|bpo|benzaknen)\b/.test(normText)) groups.add('bpo');
+    if(/\b(azelain|azelaic|azeloyl|\bapad\b)\b/.test(normText)) groups.add('azelaic');
+    if(/\b(niacinamid|niacinamide)\b/.test(normText)) groups.add('niacinamide');
+    if(/\b(dapsone|dapson|aczone)\b/.test(normText)) groups.add('dapsone');
+    if(/\b(hydrochinon|hydroquinone)\b/.test(normText)) groups.add('hq_banned');
+    if(/\b(gluconolacton|gluconolactone|lactobionic\s*acid|\bpha\b)\b/.test(normText)) groups.add('pha');
+    if(/\b(physical\s*scrub|peeling\s*korner|walnuss|aprikosenkern|sugar\s*scrub|zuckerpeeling)\b/.test(normText)) groups.add('physical_scrub');
+    // Copper peptides: explicit name/wirk OR top-10 INCI positions only (ignore trace last-position Copper Tripeptide-1 in barrier creams like Purito Mighty Bamboo)
+    const topInci = String(inciRaw).split(',').slice(0,10).join(',').toLowerCase();
+    if(/copper\s*peptid|kupferpeptid|\bghk-cu\b|copper\s*tripeptide/.test(nameWirk) || /copper\s*tripeptide|bis\(tripeptide-1\)\s*copper/.test(topInci)){
+      groups.add('copper_peptide');
+    }
+    // Extract explicit retinol % (EU 2024/996 covers Retinol, Retinyl Acetate, Retinyl Palmitate — NOT Retinal)
+    let retinolPct = null;
+    if(/\bretinol\b/.test(nameWirk) && !/\bretinal\b/.test(nameWirk)) {
+      const m = nameWirk.match(/(\d+(?:[.,]\d+)?)\s*%\s*retinol|retinol\s*(\d+(?:[.,]\d+)?)\s*%/);
+      if(m) retinolPct = parseFloat((m[1]||m[2]).replace(',','.'));
+    }
     const ret=groups.has('retinoid_rx')||groups.has('retinoid_cos')||groups.has('retinoid');
-    return {raw:p,id:p.id||'',name:p.name||'Produkt ohne Namen',groups,ret,rx:!!p.rx||groups.has('retinoid_rx'),rinse:p.rinseOff===true||p.kat==='reiniger',complete:p.evidence?.formulaVerified===true&&!!p.evidence?.sourceUrl,derivative};
+    const photolabileRet = ret && !groups.has('adapalene') && /\b(retinol|retinal|tretinoin)\b/.test(normText);
+    const hasBarrierSupport = groups.has('support') || /\b(ceramid|ceramide|panthenol|madecassoside|centella|cica|beta-?glucan|ectoin|squalan|squalane)\b/.test(normText);
+    return {
+      raw:p, id:p.id||'', name:p.name||'Produkt ohne Namen', groups, ret,
+      rx:!!p.rx||groups.has('retinoid_rx'),
+      rinse:p.rinseOff===true||p.kat==='reiniger',
+      complete:p.evidence?.formulaVerified===true&&!!p.evidence?.sourceUrl,
+      derivative, retinolPct, photolabileRet, hasBarrierSupport, ff:p.ff
+    };
   }
+
   function assess(input={}) {
     const items=(input.products||[]).filter(Boolean).filter((p,i,a)=>!p.id||a.findIndex(x=>x.id===p.id)===i).map(normalize);
-    const profile=input.profile||{};const findings=[];const missing=[];let paired=0,separated=0;
-    const add=(id,severity,title,reason,action,ps,source,evidence='Vorsichtshinweis')=>findings.push({id,severity,title,reason,action,productIds:ps.map(p=>p.id),products:ps.map(p=>p.name),source:source?sources[source]:null,evidence,reviewedAt:'2026-09-28'});
+    const profile=input.profile||{};
+    const findings=[]; const missing=[]; const synergies=[];
+    let paired=0, separated=0;
+    const amSet = new Set(Array.isArray(input.amIds) ? input.amIds : []);
+    const add=(id,severity,title,reason,action,ps,source,evidence='Vorsichtshinweis')=>findings.push({id,severity,title,reason,action,productIds:ps.map(p=>p.id),products:ps.map(p=>p.name),source:source?sources[source]:null,evidence,reviewedAt:'2026-12-30'});
+    const addSyn=(id,title,reason,ps,source)=>synergies.push({id,title,reason,productIds:ps.map(p=>p.id),products:ps.map(p=>p.name),source:source?sources[source]:null});
+
     for(const p of items){
-      if(!p.complete)missing.push(p.name+': Rezeptur und Datenstand nicht vollständig verifiziert.');
-      if(profile.pregnancy===true&&p.groups.has('retinoid_rx')) add('rx-pregnancy','konflikt','Medizinisches Retinoid bei Schwangerschaft',p.name+' enthält ein medizinisches Retinoid. Diese Arzneistoffe dürfen in Schwangerschaft und bei Schwangerschaftsplanung nicht angewendet werden.','Nicht anwenden und die behandelnde Praxis kontaktieren.',[p],'ema','Dokumentierte Gegenanzeige');
-      if(['baby','child','teen'].includes(profile.category)&&(p.ret||p.groups.has('bpo')||p.groups.has('aha')||p.groups.has('bha'))) add('age-review','unbekannt','Altersfreigabe prüfen','Für '+p.name+' ist hier keine verifizierte, altersbezogene Anwendung hinterlegt.','Packungsangaben und bei Arzneimitteln den ärztlichen Plan prüfen. Keine automatische Wirkstoffempfehlung.',[p],null,'Prüfgrenze');
-      if(p.groups.has('ab_top')&&!items.some(x=>x.groups.has('bpo')))add('antibiotic-plan','eher_nicht','Behandlungsplan prüfen','Ein topisches Antibiotikum ist erfasst. Antibiotika sollten nicht allein gegen Akne verwendet werden. Der Schrank bildet den verordneten Plan möglicherweise nicht vollständig ab.','Verordnung mit der Praxis abgleichen; BPO nicht eigenständig hinzufügen.',[p],'aad','Leitlinienhinweis');
-      if(p.rx)add('rx-plan','unbekannt','Arzneimittel: Verordnung hat Vorrang','Die App prüft keine Dosierung, vollständigen Wechselwirkungen oder persönliche Arzneimittel-Eignung.','Anwendung nach Fachinformation und ärztlichem Plan.',[p],null,'Prüfgrenze');
+      if(!p.complete) missing.push(p.name+': Rezeptur und Datenstand nicht vollständig verifiziert.');
+      if(p.groups.has('hq_banned') && !p.rx) {
+        add('hq-eu-banned','konflikt','Hydrochinon in Kosmetika (EU-Verbot)',p.name+' enthält Hydrochinon. In der EU ist Hydrochinon in freiverkäuflichen Kosmetika verboten (VO 1223/2009 Anhang II) und nur als verschreibungspflichtiges Arzneimittel zulässig.','Nicht als Kosmetikprodukt anwenden; Hautarzt oder Apotheke konsultieren.',[p],'eu1223','EU-Verbot');
+      }
+      if(profile.pregnancy===true && p.groups.has('retinoid_rx')) {
+        add('rx-pregnancy','konflikt','Medizinisches Retinoid bei Schwangerschaft',p.name+' enthält ein medizinisches Retinoid. Diese Arzneistoffe dürfen in Schwangerschaft und bei Schwangerschaftsplanung nicht angewendet werden.','Nicht anwenden und die behandelnde Praxis kontaktieren.',[p],'ema','Dokumentierte Gegenanzeige');
+      } else if(profile.pregnancy===true && p.groups.has('retinoid_cos')) {
+        add('cos-retinoid-pregnancy','eher_nicht','Kosmetisches Retinoid in der Schwangerschaft',p.name+' enthält kosmetisches Vitamin A (z. B. Retinol/Retinal). Topische Aufnahme ist sehr gering (keine belegte Fehlbildungsrate laut Metaanalyse), aus Vorsichtsgründen wird dennoch zum Verzicht geraten.','Vorsichtshalber pausieren; Alternativen wie Azelainsäure oder Niacinamid mit Praxis/Hebamme besprechen.',[p],'embryotox','Vorsichtsmaßnahme');
+      }
+      if(profile.category==='baby' && p.groups.has('bha') && !p.rinse) {
+        add('eu-bha-under3','konflikt','Salicylsäure (BHA) für Kinder unter 3 Jahren verboten',p.name+' enthält Salicylsäure als Leave-on-Produkt. Nach EU-KosmetikVO 1223/2009 (Anhang III Nr. 98) ist Salicylsäure in Mitteln für Kinder unter 3 Jahren untersagt.','Nicht für Babys/Kleinkinder unter 3 Jahren anwenden.',[p],'eu1223','EU-Verordnung');
+      }
+      if(!p.rx && p.retinolPct !== null && p.retinolPct > 0.3) {
+        add('eu-retinol-cap','eher_nicht','Retinol über EU-Grenzwert (0,3% RE)',p.name+' weist '+p.retinolPct+'% Retinol aus. Seit VO (EU) 2024/996 liegt die EU-Höchstmenge für Gesichtspflege bei 0,3% Retinol-Äquivalent (Abverkaufsfrist bis 1. Mai 2027). Hinweis: Retinal ist nicht umfasst.','Konzentration und Produktstatus (Altabverkauf vs. Import) prüfen; ggf. mildere EU-konforme Formel wählen.',[p],'eu2024_996','EU-Verordnung 2024/996');
+      }
+      if(['baby','child','teen'].includes(profile.category)&&(p.ret||p.groups.has('bpo')||p.groups.has('aha')||p.groups.has('bha'))) {
+        add('age-review','unbekannt','Altersfreigabe prüfen','Für '+p.name+' ist hier keine verifizierte, altersbezogene Anwendung hinterlegt.','Packungsangaben und bei Arzneimitteln den ärztlichen Plan prüfen. Keine automatische Wirkstoffempfehlung.',[p],null,'Prüfgrenze');
+      }
+      if((profile.category==='baby' || isSensitiveProfile(profile)) && p.ff === false && !p.rinse) {
+        add('fragrance-baby-sensitive','eher_nicht','Duftstoffe bei sensibler Haut / Babyhaut',p.name+' ist nicht parfümfrei deklariert (enthält Duftstoffe/Parfum). Bei Babyhaut oder sensibler Barriere erhöht das Risiko für Kontaktallergien und Reizungen.','Für empfindliche oder Babyhaut parfümfreie Formulierungen bevorzugen.',[p],null,'Dermatologischer Vorsichtshinweis');
+      }
+      if(p.groups.has('ab_top')&&!items.some(x=>x.groups.has('bpo'))) {
+        add('antibiotic-plan','eher_nicht','Behandlungsplan prüfen','Ein topisches Antibiotikum ist erfasst. Laut AAD-Leitlinie 2024 sollten Antibiotika nie als Monotherapie gegen Akne eingesetzt werden (Resistenzrisiko).','Verordnung mit der Praxis abgleichen; BPO nicht eigenständig hinzufügen.',[p],'aad','Leitlinienhinweis · AAD 2024');
+      }
+      if(p.rx) add('rx-plan','unbekannt','Arzneimittel: Verordnung hat Vorrang','Die App prüft keine Dosierung, vollständigen Wechselwirkungen oder persönliche Arzneimittel-Eignung.','Anwendung nach Fachinformation und ärztlichem Plan.',[p],null,'Prüfgrenze');
       if(!p.rinse && isAcneProfile(profile)){
         const raw = p.raw || {};
         const cAnal = typeof root.analyzeInciComedogenicity === 'function' ? root.analyzeInciComedogenicity(raw) : null;
-        const text = [p.name, raw.wirk, Array.isArray(raw.inci) ? raw.inci.join(', ') : raw.inci, raw.notes, raw.textur].filter(Boolean).join(' ').toLowerCase();
-        const hasCystic = (cAnal && cAnal.hasCysticTrigger && cAnal.cysticTriggers.length > 0) ||
-          /\b(carrageenan|chondrus\s*crispus|laminaria\s*(?:digitata|saccharina)|algae\s*extract|kelp\s*extract|squalene\b(?!ane)|isopropyl\s*(?:myristate|isostearate)|myristyl\s*myristate|wheat\s*germ\s*oil)\b/i.test(text);
+        const inciOnly = [Array.isArray(raw.inci) ? raw.inci.join(', ') : raw.inci, raw.ingredients_text].filter(Boolean).join(' ').toLowerCase();
+        const hasCystic = (cAnal && cAnal.hasInci && cAnal.hasCysticTrigger && cAnal.cysticTriggers.length > 0) ||
+          (!!inciOnly && /\b(carrageenan|chondrus\s*crispus|laminaria\s*(?:digitata|saccharina|ochroleuca)|algae\s*extract|kelp\s*extract|squalene\b(?!ane)|isopropyl\s*(?:myristate|isostearate)|myristyl\s*myristate|wheat\s*germ\s*oil)\b/i.test(inciOnly));
         if(hasCystic){
           const triggers = cAnal?.cysticTriggers?.length ? cAnal.cysticTriggers.map(x=>x.name).join(', ') : 'Rotalgen/Ester/Squalen';
           add('acne-cystic-trigger','eher_nicht','Follikelreizung & Zysten-Trigger möglich',p.name+' enthält Inhaltsstoffe ('+triggers+'), die in dermatologischen Studien als starke Auslöser für Follikelschwellungen und Mikrokomedonen beschrieben sind (Fulton 1989). Die tatsächliche Auswirkung hängt von der Konzentration im Endprodukt ab (Draelos 2006).','Bei Neigung zu zystischen Entzündungen oder verstopften Poren vorab an einer kleinen Stelle testen oder eine leichtere Alternative wählen.',[p],'fulton','Evidenzbasierte Inhaltsstoff-Heuristik');
-        } else if(cAnal && cAnal.maxScore >= 4){
+        } else if(cAnal && cAnal.hasInci && cAnal.maxScore >= 4){
           const highRisk = cAnal.highRisk.map(x=>x.name).join(', ');
-          add('acne-comedogenic-high','eher_nicht','Stark komedogene Inhaltsstoffe erfasst',p.name+' enthält Inhaltsstoffe mit hohem Komedogenitäts-Index ('+highRisk+'). Das kann bei akne-anfälliger oder öliger Haut zu Porenverstopfung führen.','Vorab Verträglichkeit prüfen oder zu einer nicht-komedogenen Formulierung (Score 0–1) greifen.',[p],'comedo','Inhaltsstoff-Heuristik · Draelos 2006');
+          add('acne-comedogenic-high','eher_nicht','Komponenten mit erhöhtem Komedogenitäts-Index',p.name+' enthält Einzelstoffe mit höherem Komedogenitäts-Index ('+highRisk+'). Gesamtformel & Konzentration sind ausschlaggebend (Draelos 2006).','Vorab Verträglichkeit testen oder eine leichtere Formulierung wählen.',[p],'comedo','Inhaltsstoff-Heuristik · Draelos 2006');
         }
+        const texText = [p.name, raw.wirk, raw.notes, raw.textur, inciOnly].filter(Boolean).join(' ').toLowerCase();
         const tex = cAnal?.textureEval || (typeof root.classifyProductTexture === 'function' ? root.classifyProductTexture(raw) : null) ||
-          (/\b(balsam|balm|baume|cica-?balm|cica-?balsam|cold-?cream|barrier\s*balm)\b/i.test(text) ? {isContraindicatedForAcne:true, shortLabel:'Balsam (Sehr reichhaltig)'} :
-           /\b(salbe|ointment|fettsalbe|wundsalbe|paste)\b/i.test(text) ? {isContraindicatedForAcne:true, shortLabel:'Salbe (Okklusiv)'} : null);
+          (/\b(balsam|balm|baume|cica-?balm|cica-?balsam|cold-?cream|barrier\s*balm)\b/i.test(texText) ? {isContraindicatedForAcne:true, shortLabel:'Balsam (Sehr reichhaltig)'} :
+           /\b(salbe|ointment|fettsalbe|wundsalbe|paste)\b/i.test(texText) ? {isContraindicatedForAcne:true, shortLabel:'Salbe (Okklusiv)'} : null);
         if(tex && tex.isContraindicatedForAcne){
-          add('acne-occlusion-risk','eher_nicht','Textur-Warnung: '+(tex.shortLabel||'Schwere Okklusion'),p.name+' weist eine schwere, stark okklusive Textur auf. Ein dichter Fettfilm begünstigt das sauerstofffreie (anaerobe) Milieu, in dem sich Cutibacterium acnes vermehrt, und kann Follikelrupturen (Zysten) begünstigen (Kligman 1972).','Empfehlung: Für das Gesicht bei Akne und öliger Haut zu einem leichten Hydrogel oder einer ölfreien Gel-Creme wechseln.',[p],'occlusion','Dermatologischer Galenik-Grundsatz');
+          add('acne-occlusion-risk','eher_nicht','Textur-Warnung: '+(tex.shortLabel||'Schwere Okklusion'),p.name+' weist eine schwere, okklusive Textur auf. Ein dichter Fettfilm kann bei Akne/öliger Haut Verhornungen und Entzündungen begünstigen (Kligman 1972).','Für das Gesicht bei Akne und öliger Haut zu einem leichten Hydrogel oder einer ölfreien Gel-Creme wechseln (Balsam eher punktuell).',[p],'occlusion','Dermatologischer Galenik-Grundsatz');
         }
       }
     }
+
     for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
-      const a=items[i],b=items[j];const co=input.coApplication?input.coApplication(a.id,b.id):{together:true};
+      const a=items[i],b=items[j];
+      const co=input.coApplication?input.coApplication(a.id,b.id):{together:true};
+      const g=(p,k)=>p.groups.has(k), acid=p=>g(p,'aha')||g(p,'bha'), leaveOnAcid=p=>acid(p)&&!p.rinse;
+      const pair=[a,b];
+
+      // Synergies (recorded even across AM/PM routine!)
+      if((g(a,'bpo')&&g(b,'ab_top'))||(g(b,'bpo')&&g(a,'ab_top'))) {
+        addSyn('bpo-ab','Sinnvolle Kombination gegen Resistenzen','Benzoylperoxid senkt das Risiko bakterieller Resistenzen unter topischem Antibiotikum (AAD 2024).',pair,'aad');
+      }
+      if(((g(a,'ascorbic')||g(a,'vitamin_c_derivative'))&&g(b,'sunscreen'))||((g(b,'ascorbic')||g(b,'vitamin_c_derivative'))&&g(a,'sunscreen'))) {
+        addSyn('vitc-spf','Starke Morgen-Synergie (Vitamin C + LSF)','Antioxidantien neutralisieren freie Radikale ergänzend zum UV-Filter.',pair,null);
+      }
+      if((a.ret&&b.hasBarrierSupport&&!b.ret)||(b.ret&&a.hasBarrierSupport&&!a.ret)) {
+        addSyn('ret-barrier','Gute Begleitpflege zu Retinoid','Ceramide, Panthenol oder Cica stützen die Hautbarriere unter Retinoid-Anwendung.',pair,null);
+      }
+      if((g(a,'azelaic')&&g(b,'niacinamide'))||(g(b,'azelaic')&&g(a,'niacinamide'))) {
+        addSyn('aza-nia','Sanfte Kombination bei Rötungen & PIH','Azelainsäure und Niacinamid ergänzen sich verträglich bei Rötungen und Pickelmalen.',pair,null);
+      }
+      if(((g(a,'ascorbic')||g(a,'vitamin_c_derivative'))&&g(b,'niacinamide'))||((g(b,'ascorbic')||g(b,'vitamin_c_derivative'))&&g(a,'niacinamide'))) {
+        addSyn('myth-nia-vitc','Kein Konflikt (Mythos widerlegt)','Moderne Niacinamid- und Vitamin-C-Formulierungen lassen sich bei normaler Haut in derselben Routine kombinieren.',pair,null);
+      }
+
       if(!co.together){separated++;continue;}
       paired++;
-      const g=(p,k)=>p.groups.has(k),acid=p=>g(p,'aha')||g(p,'bha');const pair=[a,b];
-      if((g(a,'tretinoin')&&g(b,'bpo'))||(g(b,'tretinoin')&&g(a,'bpo')))add('tret-bpo','eher_nicht','Formulierung entscheidet','BPO kann die Stabilität bestimmter Tretinoin-Formulierungen beeinträchtigen. Stabilisierte Kombinationen existieren; für diese beiden Produkte fehlt der passende Nachweis.','Konkrete Präparate und Anwendung in der Apotheke oder Praxis prüfen.',pair,'twyneo','Formulierungsabhängig');
-      else if((a.ret&&g(b,'bpo'))||(b.ret&&g(a,'bpo')))add('ret-bpo','eher_nicht','Zusätzliche Reizung möglich','Zwei getrennte Produkte mit Retinoid und BPO sind derselben Anwendung zugeordnet. Das ist kein pauschales chemisches Verbot; Reizung ist möglich.','Verordneten Plan beachten und Verträglichkeit mit der Praxis besprechen.',pair,'differin');
-      if((a.ret&&acid(b))||(b.ret&&acid(a)))add('ret-acid','eher_nicht','Peeling neben Retinoid','Zusätzliche peelende Produkte können die Reizung unter Retinoiden verstärken. Konzentration, Kontaktzeit und Gewöhnung sind hier nicht ausreichend bekannt.','Zusätzliche Peelings vor der Anwendung prüfen; bei Therapie die Praxis einbeziehen.',pair,'differin');
-      if((a.ret&&b.ret)||(acid(a)&&acid(b)))add('duplicate-active','eher_nicht','Wirkstoffwirkung überschneidet sich','Mehrere Retinoid- oder Peelingprodukte in einer Anwendung können die Belastung erhöhen. Die Stoffklasse allein beweist keinen Schaden.','Konzentration und Anwendung vergleichen; ein weiteres Wirkstoffprodukt nicht automatisch ergänzen.',pair,null,'Vorsichtsheuristik · nicht klinisch validiert');
-      if((g(a,'bpo')&&g(b,'ascorbic'))||(g(b,'bpo')&&g(a,'ascorbic')))add('bpo-laa','unbekannt','Stabilität nicht belegt','Für diese konkrete BPO/Ascorbinsäure-Kombination ist kein passender Stabilitätsnachweis hinterlegt.','Hersteller- oder Fachinformation zur konkreten Kombination prüfen.',pair,null,'Evidenzlücke');
+
+      if((g(a,'dapsone')&&g(b,'bpo'))||(g(b,'dapsone')&&g(a,'bpo'))) {
+        add('dapsone-bpo','eher_nicht','Vorübergehende Gelb-/Orangefärbung möglich','Topisches Dapson und BPO können bei gemeinsamer Anwendung Haut und Haare vorübergehend gelb/orange verfärben (FDA DailyMed 7.2).','Zeitlich trennen (z. B. morgens/abends) oder mit der Praxis abstimmen.',pair,'dailymed_dapsone','Dokumentierte Wechselwirkung');
+      }
+      if((g(a,'tretinoin')&&g(b,'bpo'))||(g(b,'tretinoin')&&g(a,'bpo'))) {
+        add('tret-bpo','eher_nicht','Formulierung entscheidet','BPO kann die Stabilität ungeschützter Tretinoin-Formulierungen beeinträchtigen. Stabilisierte Kombinationen existieren; für diese beiden Produkte fehlt der passende Nachweis.','Konkrete Präparate und Anwendung in der Apotheke oder Praxis prüfen (oft morgens/abends trennen).',pair,'twyneo','Formulierungsabhängig');
+      } else if((a.ret&&g(b,'bpo'))||(b.ret&&g(a,'bpo'))) {
+        add('ret-bpo','eher_nicht','Zusätzliche Reizung möglich','Zwei getrennte Produkte mit Retinoid und BPO sind derselben Anwendung zugeordnet. Reizung und Trockenheit können zunehmen.','Verordneten Plan beachten; ggf. zeitlich trennen oder abwechseln.',pair,'differin');
+      }
+      if((a.ret&&acid(b))||(b.ret&&acid(a))) {
+        const acidItem = acid(a) ? a : b;
+        add('ret-acid','eher_nicht','Peeling neben Retinoid',acidItem.rinse ? 'Ein Säure-Reiniger (rinse-off) neben Retinoid ist milder als ein Leave-on-Peeling, kann bei sensibler Barriere aber zusätzlich reizen.' : 'Zusätzliche Leave-on-Peelings können Reizung und Barrierestress unter Retinoiden deutlich verstärken.','An getrennten Abenden (Skin Cycling) nutzen oder bei Therapie mit der Praxis abstimmen.',pair,'differin');
+      }
+      if((a.ret&&b.ret)||(leaveOnAcid(a)&&leaveOnAcid(b))) {
+        add('duplicate-active','eher_nicht','Wirkstoffwirkung überschneidet sich','Mehrere Retinoid- oder Leave-on-Säureprodukte in einer Anwendung erhöhen das Reizpotenzial meist ohne Zusatznutzen.','Konzentration vergleichen; nur ein Produkt pro Schritt bzw. im Wechsel nutzen.',pair,null,'Vorsichtsheuristik');
+      }
+      if((g(a,'bpo')&&g(b,'ascorbic'))||(g(b,'bpo')&&g(a,'ascorbic'))) {
+        add('bpo-laa','eher_nicht','BPO oxidiert reines Vitamin C','Benzoylperoxid kann reine L-Ascorbinsäure bei direktem Kontakt oxidieren (Wirkverlust/Reizung; Vitamin-C-Derivate sind stabiler).','Zeitlich trennen: Vitamin C morgens unter LSF, BPO abends oder auf andere Tage.',pair,null,'Chemische Inkompatibilität');
+      }
+      if((g(a,'copper_peptide')&&(leaveOnAcid(b)||g(b,'ascorbic')))||(g(b,'copper_peptide')&&(leaveOnAcid(a)||g(a,'ascorbic')))) {
+        add('copper-acid-laa','eher_nicht','Kupferpeptid + niedriger pH (Säure/L-AA)','Starke Säuren (AHA/BHA) oder reine L-Ascorbinsäure (niedriger pH) können Kupfer-Ionen (GHK-Cu) destabilisieren und die Peptidwirkung mindern.','Zeitlich trennen: z. B. Vitamin C/Säure morgens oder an anderen Abenden als Kupferpeptid.',pair,null,'Formulierungs- & pH-Hinweis');
+      }
+      if((g(a,'ascorbic')&&leaveOnAcid(b))||(g(b,'ascorbic')&&leaveOnAcid(a))) {
+        add('laa-acid','eher_nicht','Saurer pH-Stack (Vitamin C + AHA/BHA)','Reine L-Ascorbinsäure (pH ~3,0–3,5) und Leave-on-AHA/BHA senken beide den pH — erhöhtes Risiko für Brennen und Rötungen.','Bei sensibler Haut zeitlich trennen (Vitamin C morgens, Peeling abends).',pair,null,'pH- & Reiz-Hinweis');
+      }
+      if((g(a,'ascorbic')&&b.ret)||(g(b,'ascorbic')&&a.ret)) {
+        add('laa-retinoid','eher_nicht','Reines Vitamin C + Retinoid schichten','Direkte Schichtung kombiniert zwei aktive pH-/Reizprofile; optimal wirkt reines Vitamin C morgens und Retinoid abends.','Tageszeit trennen: Vitamin C morgens unter LSF, Retinoid abends.',pair,null,'Layering-Empfehlung');
+      }
+      if((g(a,'physical_scrub')&&(b.ret||leaveOnAcid(b)||g(b,'bpo')))||(g(b,'physical_scrub')&&(a.ret||leaveOnAcid(a)||g(a,'bpo')))) {
+        add('scrub-active','eher_nicht','Mechanisches Peeling + starker Wirkstoff','Schleifpartikel neben Retinoid, Säure oder BPO können Mikroverletzungen und Barrierestress verstärken.','An Tagen mit starken Wirkstoffen auf mechanische Peelings verzichten.',pair,null,'Barriere-Schutz');
+      }
     }
-    if(!items.length)missing.push('Noch keine Produkte für einen Kombinationscheck vorhanden.');
-    if(input.unresolved?.length)missing.push('Gespeicherte Produkte konnten noch nicht geladen werden.');
+
+    // Routine-context checks (gated so standalone pairwise tests are untouched)
+    if(input.routineContext === true && items.length > 0) {
+      const hasSpf = items.some(p => p.groups.has('sunscreen') || p.groups.has('uv'));
+      const photoItems = items.filter(p => (p.groups.has('aha') && !p.rinse) || p.ret);
+      if(photoItems.length > 0 && !hasSpf) {
+        add('photosensitizer-no-spf','eher_nicht','UV-Schutz fehlt bei AHA/Retinoid','AHA-Säuren und Retinoide erhöhen die UV-Empfindlichkeit (FDA AHA-Hinweis). In dieser Routine ist aktuell kein LSF hinterlegt.','Täglich Breitband-Sonnenschutz (LSF 30–50+) morgens ergänzen.',photoItems,'fda_aha','Behördenhinweis · FDA');
+      }
+      if(amSet.size > 0) {
+        const amPhotoRet = items.filter(p => amSet.has(p.id) && p.photolabileRet);
+        if(amPhotoRet.length > 0) {
+          add('retinoid-am','eher_nicht','Lichtempfindliches Retinoid morgens','Retinol, Retinal und Tretinoin sind lichtempfindlich und können durch UV-Licht an Wirksamkeit verlieren (Adapalen ist photostabiler).','In der Regel abends anwenden und morgens LSF nutzen.',amPhotoRet,'differin','Anwendungshinweis');
+        }
+      }
+    }
+
+    if(!items.length) missing.push('Noch keine Produkte für einen Kombinationscheck vorhanden.');
+    if(input.unresolved?.length) missing.push('Gespeicherte Produkte konnten noch nicht geladen werden.');
     const baseline=missing.length?'unbekannt':'passt';
     const verdict=findings.reduce((v,f)=>ranks[f.severity]>ranks[v]?f.severity:v,baseline);
     findings.sort((a,b)=>ranks[b.severity]-ranks[a.severity]);
+    const uniqueSynergies = synergies.filter((syn, idx, arr) => arr.findIndex(x => x.id === syn.id) === idx);
     const basicChecked=items.length>0&&items.every(p=>p.groups.size>0)&&!input.unresolved?.length;
     const checkStatus=findings.length?verdict:(basicChecked?'passt':'unbekannt');
-    return {coverage:{recognized:items.filter(p=>p.groups.size>0).length,total:items.length,paired,separated,verified:items.filter(p=>p.complete).length},checkStatus,basicChecked,version:'evidence-1.0.0',verdict,title:!items.length?'Deine Routine ist noch leer':(verdict==='unbekannt'&&findings.length?findings[0].title:labels[verdict]),findings,missing,products:items.map(x=>x.raw),scope:'Orientierung zu hinterlegten Regeln. Keine Garantie individueller Verträglichkeit.',empty:!items.length};
+    return {
+      coverage:{recognized:items.filter(p=>p.groups.size>0).length,total:items.length,paired,separated,verified:items.filter(p=>p.complete).length},
+      checkStatus,basicChecked,version:'evidence-2.0.0',verdict,
+      title:!items.length?'Deine Routine ist noch leer':(verdict==='unbekannt'&&findings.length?findings[0].title:labels[verdict]),
+      findings,synergies:uniqueSynergies,missing,products:items.map(x=>x.raw),
+      scope:'Orientierung zu hinterlegten Regeln (EU 2024/996, EU 1223/2009, AAD 2024, FDA, Embryotox). Keine Garantie individueller Verträglichkeit.',
+      empty:!items.length
+    };
   }
-  const api={assess,normalize,labels,sources,ranks};root.KokoroEvidence=api;
+  const api={assess,normalize,labels,sources,ranks};
+  root.KokoroEvidence=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

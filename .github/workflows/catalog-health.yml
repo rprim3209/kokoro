@@ -1,0 +1,76 @@
+name: Catalog Health & Compliance
+
+on:
+  schedule:
+    # Weekly Monday 06:00 UTC freshness & compliance check
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  push:
+    paths:
+      - "data/**"
+      - "js/**"
+      - "api.py"
+      - "scripts/**"
+      - "tests/**"
+  pull_request:
+    paths:
+      - "data/**"
+      - "js/**"
+      - "api.py"
+      - "scripts/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Syntax check Python files
+        run: python3 -m py_compile api.py scripts/maintain_catalog.py
+
+      - name: Run Node & maintenance test suite
+        run: node --test tests/*.test.cjs
+
+      - name: Generate JSON catalog health report
+        run: python3 scripts/maintain_catalog.py --strict-eans --json > catalog-health.json
+
+      - name: Write job summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("catalog-health.json", encoding="utf-8"))
+          s = r["summary"]
+          print("### KoKoRo Catalog Health Summary")
+          print(f"- **As of:** `{r['as_of']}` (SLA <= {r['max_age_days']}d)")
+          print(f"- **Invalid EANs:** {s['total_invalid_eans']}")
+          print(f"- **Verified full-INCI staples:** {s['verified_inci_count']}")
+          print(f"- **OBF non-cosmetic noise rows:** {s['obf_noise_count']}")
+          print(f"- **Baby safety misclassifications:** {s['baby_safety_misclassifications_count']}")
+          print(f"- **Unofficial dmtech gated off by default:** {s['unofficial_dmtech_gated_off_by_default']}")
+          print(f"- **ODbL 1.0 + CC BY-SA 3.0 attribution present:** {s['settings_has_odbl_and_cc_by_sa_attribution']}")
+          print(f"- **Remaining retailer CDN hotlinks:** {s['retailer_cdn_hotlinks_total']}")
+          for c in r["csvs"]:
+              print(f"- `{c['file']}`: {c['total_rows']} rows, stale={c['stale_rows']} ({c['stale_pct']}%)")
+          PY
+
+      - name: Upload catalog health artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-health-report
+          path: catalog-health.json
+          retention-days: 30

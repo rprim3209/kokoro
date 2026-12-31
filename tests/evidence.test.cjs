@@ -23,4 +23,106 @@ test('coverage reports separated applications and warnings still win',()=>{const
 test('acne profile receives evidence-based follicular and texture guidance',()=>{const r=E.assess({products:[{...p('balsam',[],'Schwerer Cica Balsam'),kat:'creme',inci:'Aqua, Cocos Nucifera Oil, Carrageenan'}],profile:{category:'adult',tags:['akne']}});assert.equal(r.verdict,'eher_nicht');assert.ok(r.findings.some(f=>f.id==='acne-cystic-trigger'));assert.ok(r.findings.some(f=>f.id==='acne-occlusion-risk'));});
 test('acne profile with clean hydrogel has no pore warning',()=>{const r=E.assess({products:[{...p('gel',['feuchte'],'Aloe Vera Hydrogel'),kat:'creme',inci:'Aqua, Glycerin, Sodium Hyaluronate, Panthenol'}],profile:{category:'adult',tags:['akne']}});assert.equal(r.checkStatus,'passt');assert.equal(r.findings.length,0);});
 
+// --- evidence-2.0.0 & catalog integrity regression tests ---
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+function loadCatalogCtx(){
+  const cat=fs.readFileSync(path.join(__dirname,'../js/catalog.js'),'utf8');
+  const ctx={window:{},console,globalThis:{},fetch:()=>Promise.resolve({ok:false})};
+  vm.createContext(ctx);
+  vm.runInContext(cat.slice(0,cat.indexOf('// Exports')),ctx);
+  vm.runInContext(cat.slice(cat.indexOf('function parseCSV('),cat.indexOf('function applyKatalogRows(')),ctx);
+  return vm.runInContext('({DB, BABY_DB, TEEN_DB, classifyProductClasses, analyzeInciComedogenicity, parseCSV})',ctx);
+}
+function gtinOk(ean){
+  const d=String(ean||'').replace(/\D/g,'');
+  if(![8,12,13,14].includes(d.length))return false;
+  let sum=0;for(let i=0;i<d.length-1;i++){const n=+d[d.length-2-i];sum+=n*(i%2===0?3:1);}
+  return ((10-(sum%10))%10)===+d[d.length-1];
+}
+
+test('Ethylhexyl Salicylate sunscreen is NOT classified as BHA',()=>{
+  const {DB,classifyProductClasses}=loadCatalogCtx();
+  const cl=classifyProductClasses(DB.anthelios);
+  assert.equal(cl.kat,'spf');
+  assert.ok(!cl.klassen.includes('bha'));
+  assert.ok(cl.klassen.includes('uv'));
+});
+
+test('Butylene Glycol and Bio-Mandel are NOT classified as AHA',()=>{
+  const {DB,classifyProductClasses}=loadCatalogCtx();
+  assert.ok(!classifyProductClasses(DB.m_terra_mizell).klassen.includes('aha'));
+  assert.ok(!classifyProductClasses({name:'Feuchtigkeitsserum',inci:'Aqua, Butylene Glycol, Propylene Glycol'}).klassen.includes('aha'));
+  assert.ok(classifyProductClasses({name:'Glycolic Acid 7% Toning Solution'}).klassen.includes('aha'));
+});
+
+test('Purito trace last-position Copper Tripeptide-1 does NOT conflict; The Ordinary top-4 DOES',()=>{
+  const {DB}=loadCatalogCtx();
+  const puritoRes=E.assess({products:[DB.purito,DB.cGlow]});
+  assert.ok(!puritoRes.findings.some(f=>f.id==='copper-acid-laa'));
+  const ordRes=E.assess({products:[DB.ordinaryCopper,DB.cGlow]});
+  assert.ok(ordRes.findings.some(f=>f.id==='copper-acid-laa'));
+  const ordAha=E.assess({products:[DB.ordinaryCopper,DB.glycolic]});
+  assert.ok(ordAha.findings.some(f=>f.id==='copper-acid-laa'));
+});
+
+test('analyzeInciComedogenicity returns hasInci:false and maxScore:null without real INCI',()=>{
+  const {DB,analyzeInciComedogenicity}=loadCatalogCtx();
+  const res=analyzeInciComedogenicity(DB.ha);
+  assert.equal(res.hasInci,false);
+  assert.equal(res.maxScore,null);
+  const res2=analyzeInciComedogenicity(DB.baleaWash);
+  assert.equal(res2.hasInci,true);
+  assert.equal(res2.maxScore,0);
+});
+
+test('evidence-2.0.0 single & profile rules (HQ ban, cos-ret pregnancy, EU BHA <3y, EU 2024/996 retinol cap, fragrance)',()=>{
+  assert.equal(E.assess({products:[{id:'hq',name:'Hydroquinone 2% Cream'}]}).verdict,'konflikt');
+  assert.ok(E.assess({products:[p('r',['retinoid_cos'],'Retinol 0.2%')],profile:{pregnancy:true}}).findings.some(f=>f.id==='cos-retinoid-pregnancy'));
+  assert.ok(E.assess({products:[{id:'bha',name:'2% BHA Leave-On',klassen:['bha']}],profile:{category:'baby'}}).findings.some(f=>f.id==='eu-bha-under3'));
+  assert.ok(E.assess({products:[{id:'r1',name:'Retinol 1% Serum',klassen:['retinoid_cos']}]}).findings.some(f=>f.id==='eu-retinol-cap'));
+  assert.ok(!E.assess({products:[{id:'r02',name:'Retinol 0.2% Serum',klassen:['retinoid_cos']}]}).findings.some(f=>f.id==='eu-retinol-cap'));
+  assert.ok(!E.assess({products:[{id:'ret05',name:'Retinal 0.5% Serum',klassen:['retinoid_cos']}]}).findings.some(f=>f.id==='eu-retinol-cap'));
+  assert.ok(E.assess({products:[{id:'pf',name:'Perfumed Cream',ff:false,kat:'creme'}],profile:{category:'baby'}}).findings.some(f=>f.id==='fragrance-baby-sensitive'));
+});
+
+test('evidence-2.0.0 pairwise & routineContext rules and synergies',()=>{
+  assert.ok(E.assess({products:[p('d',['dapsone'],'Dapson Gel'),p('b',['bpo'],'BPO 5%')]}).findings.some(f=>f.id==='dapsone-bpo'));
+  assert.ok(E.assess({products:[p('c',['ascorbic'],'C-Glow'),p('b',['bpo'],'BPO 5%')]}).findings.some(f=>f.id==='bpo-laa'));
+  assert.ok(E.assess({products:[p('c',['ascorbic'],'C-Glow'),p('a',['aha'],'AHA 7%')]}).findings.some(f=>f.id==='laa-acid'));
+  assert.ok(E.assess({products:[p('c',['ascorbic'],'C-Glow'),p('r',['retinoid_cos'],'Retinol 0.2%')]}).findings.some(f=>f.id==='laa-retinoid'));
+  assert.ok(E.assess({products:[p('s',['physical_scrub'],'Walnuss Scrub'),p('r',['retinoid_cos'],'Retinol')]}).findings.some(f=>f.id==='scrub-active'));
+  assert.ok(!E.assess({products:[p('a',['aha'],'AHA 7%')]}).findings.some(f=>f.id==='photosensitizer-no-spf'));
+  assert.ok(E.assess({products:[p('a',['aha'],'AHA 7%')],routineContext:true}).findings.some(f=>f.id==='photosensitizer-no-spf'));
+  assert.ok(E.assess({products:[p('r',['retinoid_cos'],'Retinol 0.2%')],routineContext:true,amIds:['r']}).findings.some(f=>f.id==='retinoid-am'));
+  assert.ok(!E.assess({products:[p('ad',['retinoid_rx'],'Adapalen 0.1%')],routineContext:true,amIds:['ad']}).findings.some(f=>f.id==='retinoid-am'));
+  const synRes=E.assess({products:[p('c',['ascorbic'],'C-Glow'),p('s',['uv'],'SPF 50'),p('n',['niacinamide'],'Nia 10%'),p('az',['azelaic'],'Azelain'),p('r',['retinoid_cos'],'Retinol'),p('sup',['support'],'Cica Balm'),p('ab',['ab_top'],'Clinda'),p('b',['bpo'],'BPO')],coApplication:()=>({together:false})});
+  for(const sid of ['vitc-spf','myth-nia-vitc','aza-nia','ret-barrier','bpo-ab'])assert.ok(synRes.synergies.some(s=>s.id===sid),'Missing synergy: '+sid);
+});
+
+test('no broken prodIds in IDEAL_ROUTINES / BUDGET_ROUTINE_TIERS and zero invalid/fake EANs in CSV/DB',()=>{
+  const {DB,BABY_DB,TEEN_DB,parseCSV}=loadCatalogCtx();
+  const ir=fs.readFileSync(path.join(__dirname,'../js/ideal-routines.js'),'utf8');
+  for(const m of ir.matchAll(/prodId:\s*"([^"]+)"/g)){
+    const id=m[1];
+    assert.ok(DB[id]||BABY_DB[id]||TEEN_DB[id],'Broken prodId: '+id);
+  }
+  assert.equal(DB.cleanGlow,undefined);
+  assert.equal(DB.sebium.ff,false);
+  for(const [label,map] of [['DB',DB],['BABY_DB',BABY_DB],['TEEN_DB',TEEN_DB]]){
+    for(const [id,prod] of Object.entries(map)){
+      if(prod.ean){
+        assert.ok(!/^40684000/.test(prod.ean)&&!/^9005800[234]1/.test(prod.ean),`Fake EAN in ${label}.${id}: ${prod.ean}`);
+      }
+    }
+  }
+  const rows=parseCSV(fs.readFileSync(path.join(__dirname,'../data/katalog-produkte.csv'),'utf8'));
+  assert.equal(rows.length,941);
+  assert.ok(!rows[0].hasOwnProperty('\uFEFFean'),'BOM header leaked');
+  for(const r of rows){
+    if(r.ean)assert.ok(gtinOk(r.ean),'Invalid EAN in CSV: '+r.ean);
+  }
+});
+
 

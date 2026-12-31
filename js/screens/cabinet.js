@@ -314,8 +314,8 @@ function renderBabyCabinet(container) {
           </div>
           <div class="step-info">
             <div class="step-cat" style="color:#1e40af">${p.slotTitle}</div>
-            <div class="step-prod-name">${p.name}</div>
-            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${p.brand}</strong></div>
+            <div class="step-prod-name">${escapeHtml(p.name)}</div>
+            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${escapeHtml(p.brand)}</strong></div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
               ${conflictBadgeHtml(flag)}
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 5px">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">⚠️ Parfümiert</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px">ℹ️ Duftstoffe offen</span>')}
@@ -482,8 +482,8 @@ function renderChildCabinet(container) {
           </div>
           <div class="step-info">
             <div class="step-cat" style="color:#b45309">${p.slotTitle}</div>
-            <div class="step-prod-name">${p.name}</div>
-            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${p.brand}</strong></div>
+            <div class="step-prod-name">${escapeHtml(p.name)}</div>
+            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${escapeHtml(p.brand)}</strong></div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
               ${conflictBadgeHtml(flag)}
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 5px">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">⚠️ Parfümiert</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px">ℹ️ Duftstoffe offen</span>')}
@@ -714,15 +714,15 @@ function renderTeenCabinet(container) {
           </div>
           <div class="step-info">
             <div class="step-cat" style="color:#0f766e">${p.slotTitle}</div>
-            <div class="step-prod-name">${p.name}</div>
-            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${p.brand}</strong></div>
+            <div class="step-prod-name">${escapeHtml(p.name)}</div>
+            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${escapeHtml(p.brand)}</strong></div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
               ${conflictBadgeHtml(flag)}
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 5px">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">⚠️ Parfümiert</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px">ℹ️ Duftstoffe offen</span>')}
               ${(function(){
                 const ca = (typeof analyzeInciComedogenicity === 'function') ? analyzeInciComedogenicity(p) : null;
-                if (ca && (ca.flagged.length > 0 || p.inci)) {
-                  return `<span class="tag" style="font-size:0.65rem;padding:1px 5px;background:${ca.badgeColor};color:${ca.textColor};border:1px solid ${ca.borderColor}" title="${ca.summary}">🛡️ Score ${ca.maxScore}/5</span>`;
+                if (ca && ca.hasInci && ca.maxScore !== null) {
+                  return `<span class="tag" style="font-size:0.65rem;padding:1px 5px;background:${ca.badgeColor};color:${ca.textColor};border:1px solid ${ca.borderColor}" title="${escapeHtml(ca.summary)}">Score ${ca.maxScore}/5</span>`;
                 }
                 return p.nc === true ? '<span class="tag nc" style="font-size:0.66rem;padding:1px 5px">NC: Herstellerangabe</span>' : (p.nc === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">Keine NC-Angabe</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px">ℹ️ nicht komedogen offen</span>');
               })()}
@@ -1030,6 +1030,7 @@ function renderBottle(prod) {
 
 function renderCabinetContent(autoSave = true) {
   const container = document.getElementById("appContent");
+  if (!container) return;
   updateCategoryNav();
 
   if (autoSave) {
@@ -1219,7 +1220,7 @@ function renderCabinetContent(autoSave = true) {
   } else {
     html += `<div class="step-list">`;
     currentList.forEach((prodId, idx) => {
-      const p = DB[prodId];
+      const p = (typeof resolveProfileCabinetProduct === "function" ? resolveProfileCabinetProduct(prodId) : resolveCabinetProduct(prodId)) || DB[prodId];
       if (!p) return;
       if (typeof enrichProductClasses === "function") enrichProductClasses(p);
       const catLabel = stepLabels[p.kat] || p.kat;
@@ -1231,9 +1232,10 @@ function renderCabinetContent(autoSave = true) {
         : (flagOutcome === "eher_nicht"
           ? `<span class="tag conflict-flag warn" title="${String(flag.reason || "").replace(/"/g, "&quot;")}">🟡 eher nicht</span>`
           : "");
+      const CLASS_LABELS = { retinoid_rx: "Rx-Retinoid", retinoid_cos: "Retinol/Retinal", aha: "AHA", bha: "BHA", pha: "PHA", bpo: "BPO", ascorbic: "Vitamin C (L-AA)", azelaic: "Azelain", copper_peptide: "Kupferpeptid", ab_top: "Antibiotikum (Rx)", dapsone: "Dapson (Rx)" };
       const classChips = (Array.isArray(p.klassen) ? p.klassen : [])
-        .filter(k => ["retinoid_rx","retinoid_cos","aha","bha","bpo","ascorbic","azelaic"].indexOf(k) !== -1)
-        .map(k => `<span class="tag class-chip" style="font-size:0.66rem;padding:1px 5px">${k}</span>`)
+        .filter(k => Object.hasOwn(CLASS_LABELS, k))
+        .map(k => `<span class="tag class-chip">${escapeHtml(CLASS_LABELS[k])}</span>`)
         .join("");
       const isLiveProd = !!(p._liveSource || (p.source && /live|mcp|obf|web/i.test(p.source)) || (p.id && /^(dm_|mueller_|live_|obf_)/.test(p.id)));
       html += `
@@ -1242,16 +1244,16 @@ function renderCabinetContent(autoSave = true) {
           ${renderBottle(p)}
           <div class="step-info">
             <div class="step-cat">${catLabel}</div>
-            <div class="step-prod-name" style="font-size:0.92rem;font-weight:700;color:var(--ink);margin:1px 0 2px">${p.name}</div>
-            <div class="step-active-desc">Marke: <strong>${p.brand || ""}</strong> · Wirkstoff: <strong>${(typeof p.wirk === "string" ? p.wirk : ((typeof formatLivePrice === "function" ? formatLivePrice(p.wirk) : "") || (typeof p.price === "string" ? p.price : ((typeof formatLivePrice === "function" ? formatLivePrice(p.price) : "") || ""))))}</strong> ${p.rx ? '<span class="tag rx">Rx (nur mit ärztlicher Vorgabe)</span>' : ''}</div>
+            <div class="step-prod-name" style="font-size:0.92rem;font-weight:700;color:var(--ink);margin:1px 0 2px">${escapeHtml(p.name)}</div>
+            <div class="step-active-desc">Marke: <strong>${escapeHtml(p.brand || "")}</strong> · Wirkstoff: <strong>${escapeHtml(typeof p.wirk === "string" ? p.wirk : ((typeof formatLivePrice === "function" ? formatLivePrice(p.wirk) : "") || (typeof p.price === "string" ? p.price : ((typeof formatLivePrice === "function" ? formatLivePrice(p.price) : "") || ""))))}</strong> ${p.rx ? '<span class="tag rx">Rx (nur mit ärztlicher Vorgabe)</span>' : ''}</div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
               ${flagBadge}
               ${classChips}
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 5px" title="Frei von Duftstoffen">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px" title="Enthält Parfüm/Duftstoffe">⚠️ Parfümiert</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px" title="Keine verifizierten Angaben zur Parfümierung im Online-Katalog hinterlegt">ℹ️ Duftstoffe offen</span>')}
               ${(function(){
                 const ca = (typeof analyzeInciComedogenicity === 'function') ? analyzeInciComedogenicity(p) : null;
-                if (ca && (ca.flagged.length > 0 || p.inci)) {
-                  return `<span class="tag" style="font-size:0.65rem;padding:1px 5px;background:${ca.badgeColor};color:${ca.textColor};border:1px solid ${ca.borderColor}" title="${ca.summary}">🛡️ Score ${ca.maxScore}/5</span>`;
+                if (ca && ca.hasInci && ca.maxScore !== null) {
+                  return `<span class="tag" style="font-size:0.65rem;padding:1px 5px;background:${ca.badgeColor};color:${ca.textColor};border:1px solid ${ca.borderColor}" title="${escapeHtml(ca.summary)}">Score ${ca.maxScore}/5</span>`;
                 }
                 return p.nc === true ? '<span class="tag nc" style="font-size:0.66rem;padding:1px 5px" title="Nicht-komedogen ausgelobt">NC: Herstellerangabe</span>' : (p.nc === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px" title="Nicht als komedogenarm ausgewiesen">Keine NC-Angabe</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px" title="Keine offizielle Herstellerangabe zur Komedogenität im Online-Katalog hinterlegt">ℹ️ nicht komedogen offen</span>');
               })()}

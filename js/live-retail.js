@@ -65,7 +65,7 @@ function guessMuellerCategory(query) {
   const qLower = String(query || "").toLowerCase();
   if (/\b(wasch|reiniger|cleanser|reinigung|schaum|gel|mizell)\b/i.test(qLower)) return "reiniger";
   if (/\b(serum|ampulle|retinol|niacinamid|vitamin\s*c|aha|bha|peeling)\b/i.test(qLower)) return "serum";
-  if (/\b(sonne|sun|spf|lfs|uv)\b/i.test(qLower)) return "spf";
+  if (/\b(sonne|sun|spf|lsf|uv)\b/i.test(qLower)) return "spf";
   if (/\b(shampoo|haar|spülung|conditioner)\b/i.test(qLower)) return "haar";
   if (/\b(windel|wundschutz|po-creme|zink|wickel)\b/i.test(qLower)) return "windel";
   return "creme";
@@ -99,7 +99,7 @@ function guessBipaCategory(query) {
   const qLower = String(query || "").toLowerCase();
   if (/\b(wasch|reiniger|cleanser|reinigung|schaum|gel|mizell|seife)\b/i.test(qLower)) return "reiniger";
   if (/\b(serum|ampulle|retinol|niacinamid|vitamin\s*c|aha|bha|peeling|elixier)\b/i.test(qLower)) return "serum";
-  if (/\b(sonne|sun|spf|lfs|uv)\b/i.test(qLower)) return "spf";
+  if (/\b(sonne|sun|spf|lsf|uv)\b/i.test(qLower)) return "spf";
   if (/\b(shampoo|haar|spülung|conditioner)\b/i.test(qLower)) return "haar";
   if (/\b(windel|wundschutz|po-creme|zink|wickel)\b/i.test(qLower)) return "windel";
   return "creme";
@@ -122,7 +122,7 @@ function createBipaCard(query, country) {
   const url = shop + encodeURIComponent(q);
   const brand = detectBipaBrand(q);
   const kat = guessBipaCategory(q);
-  const safeId = encodeURIComponent(q).replace(/%/g, "_").slice(0, 24);
+  const safeId = encodeURIComponent(q).replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 24);
   return normalizeLiveApiProduct({
     id: "deeplink_bipa_" + cc + "_" + safeId,
     name: "Im BIPA Onlineshop nach „" + q + "“ suchen",
@@ -152,7 +152,7 @@ function createMuellerCard(query, country) {
   const url = shop + encodeURIComponent(q);
   const brand = detectMuellerBrand(q);
   const kat = guessMuellerCategory(q);
-  const safeId = encodeURIComponent(q).replace(/%/g, "_").slice(0, 24);
+  const safeId = encodeURIComponent(q).replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 24);
   return normalizeLiveApiProduct({
     id: "deeplink_mueller_" + cc + "_" + safeId,
     name: "Im Müller Onlineshop nach „" + q + "“ suchen",
@@ -276,7 +276,8 @@ function normalizeLiveApiProduct(p) {
   const source = p.source || p._liveSource || "live";
   const ean = p.gtin || p.ean || p.code || "";
   const dan = p.dan || "";
-  const id = p.id || ((source === "obf" ? "obf_" : "live_") + (ean || dan || Math.random().toString(36).slice(2, 9)));
+  const rawId = p.id || ((source === "obf" ? "obf_" : "live_") + (ean || dan || Math.random().toString(36).slice(2, 9)));
+  const id = String(rawId).replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "").slice(0, 64) || ("live_" + Date.now());
   const name = p.title || p.name || p.product_name || "Produkt";
   const brand = p.brandName || p.brand || p.brands || "";
   let url = p.url || p.appLink || "";
@@ -297,6 +298,9 @@ function normalizeLiveApiProduct(p) {
     url: url,
     img: p.img || p.image_url || "",
     price: formatLivePrice(p.price),
+    inci: p.inci || p.ingredients_text || "",
+    ingredients_text: p.ingredients_text || p.inci || "",
+    evidence: p.evidence || undefined,
     ff: p.ff != null ? p.ff : null,
     cf: p.cf != null ? p.cf : null,
     nc: p.nc != null ? p.nc : null,
@@ -316,7 +320,7 @@ const KNOWN_EAN_REGISTRY = {
     brand: "Mixa",
     kat: "creme",
     price: "5,95 €",
-    img: "https://products.dm-static.com/images/f_auto,q_auto,c_fit,h_320,w_320/v1765787581/assets/pas/images/da6fbf35-1c6d-441e-8535-02f4b58871dd/mixa-balm-cica-multi-use-reparierender-balm",
+    img: "",
     wirk: "Cica (Madecassoside) + 5% Panthenol",
     ff: true,
     nc: true,
@@ -328,7 +332,7 @@ const KNOWN_EAN_REGISTRY = {
     brand: "Mixa",
     kat: "creme",
     price: "6,95 €",
-    img: "https://products.dm-static.com/images/f_auto,q_auto,c_fit,h_320,w_320/v1765787593/assets/pas/images/81f58087-1664-4a71-bab7-46199af06ee5/mixa-balm-cica-multi-use-reparierender-balm",
+    img: "",
     wirk: "13% Glycerin + Panthenol",
     ff: true,
     nc: true,
@@ -340,7 +344,7 @@ const KNOWN_EAN_REGISTRY = {
     brand: "CeraVe",
     kat: "reiniger",
     price: "10,95 €",
-    img: "https://products.dm-static.com/images/f_auto,q_auto,c_fit,h_320,w_320/v1765787667/assets/pas/images/bbcd8ce5-ab1e-4820-8267-1aacc3cf8640/mixa-balm-cica-multi-use-reparierender-balm",
+    img: "",
     wirk: "3 Ceramide + Hyaluron",
     ff: true,
     nc: true,
@@ -352,7 +356,7 @@ const KNOWN_EAN_REGISTRY = {
     brand: "The Ordinary",
     kat: "creme",
     price: "14,40 €",
-    img: "https://static.prod.ecom.mueller.de/products/769915232400/769915232400_1_02042026.jpg",
+    img: "",
     wirk: "Beta-Glucan + NMF + Ceramide",
     ff: true,
     nc: true,
@@ -364,7 +368,7 @@ const KNOWN_EAN_REGISTRY = {
     brand: "The Ordinary",
     kat: "creme",
     price: "14,40 €",
-    img: "https://static.prod.ecom.mueller.de/products/769915232400/769915232400_1_02042026.jpg",
+    img: "",
     wirk: "Beta-Glucan + NMF + Ceramide",
     ff: true,
     nc: true,
@@ -627,17 +631,9 @@ async function searchLiveProducts(query, country) {
               if (norm.ean) window.dmResultsMap[norm.ean] = norm;
               if (norm.gtin) window.dmResultsMap[norm.gtin] = norm;
             }
-            if (typeof appState !== "undefined" && appState) {
-              appState.customProducts = appState.customProducts || {};
-              appState.customProducts[norm.id] = norm;
-            }
-            if (typeof DB !== "undefined" && DB && !DB[norm.id]) {
-              DB[norm.id] = norm;
-            }
             products.push(norm);
           }
         });
-        if (typeof saveState === "function") saveState();
       }
     } catch (e) {
       // Local API not running or unreachable
@@ -651,7 +647,7 @@ async function searchLiveProducts(query, country) {
   const muellerCard = createMuellerCard(q, cc);
   const bipaCard = createBipaCard(q, cc);
   const dmCard = normalizeLiveApiProduct({
-    id: "deeplink_" + cc + "_" + q.slice(0, 24),
+    id: "deeplink_" + cc + "_" + q.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 24),
     name: "Im dm Österreich nach „" + q + "“ suchen",
     brand: "dm Österreich",
     url: (retailer.shopUrl || "https://www.dm.at/search?query=") + encodeURIComponent(q),
@@ -674,7 +670,7 @@ async function searchLiveProducts(query, country) {
   } else if (cc === "DE") {
     if (isMuellerQ) deeplinks.push(muellerCard);
     deeplinks.push(normalizeLiveApiProduct({
-      id: "deeplink_" + cc + "_" + q.slice(0, 24),
+      id: "deeplink_" + cc + "_" + q.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 24),
       name: "Im " + retailer.label + " nach „" + q + "“ suchen",
       brand: retailer.label,
       url: (retailer.shopUrl || "https://www.dm.de/search?query=") + encodeURIComponent(q),
@@ -689,7 +685,7 @@ async function searchLiveProducts(query, country) {
     if (!isMuellerQ) deeplinks.push(muellerCard);
   } else {
     deeplinks.push(normalizeLiveApiProduct({
-      id: "deeplink_" + cc + "_" + q.slice(0, 24),
+      id: "deeplink_" + cc + "_" + q.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 24),
       name: "Im " + retailer.label + " nach „" + q + "“ suchen",
       brand: retailer.label,
       url: (retailer.shopUrl || "") + encodeURIComponent(q),

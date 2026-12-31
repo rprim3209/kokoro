@@ -106,7 +106,7 @@
 .settings-section {
   background: var(--card);
   border: 1px solid var(--line);
-  border-left: 3px solid rgba(63, 111, 92, 0.4);
+  border-left: 0.5px solid rgba(60, 60, 67, 0.12);
   border-radius: var(--radius);
   padding: 1.2rem 1.2rem;
   margin-bottom: 1.25rem;
@@ -137,14 +137,14 @@
   border-color: var(--primary);
   background: var(--card);
   box-shadow: var(--shadow-soft);
-  border-left: 3px solid var(--moss);
+  border-left: 0.5px solid rgba(60, 60, 67, 0.12);
 }
 
 /* Dedicated Scan & Verdict Screen Styling */
 .scan-screen-box {
   background: var(--card);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--moss);
+  border-left: 0.5px solid rgba(60, 60, 67, 0.12);
   border-radius: var(--radius-lg);
   padding: 1.4rem 1.25rem 1.45rem;
   margin-bottom: 1.4rem;
@@ -367,7 +367,7 @@
   gap: 10px;
   background: var(--surface-mist);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--secondary);
+  border-left: 0.5px solid rgba(60, 60, 67, 0.12);
   border-radius: var(--radius);
   padding: 0.8rem 1rem;
   margin: 0 0 1.35rem;
@@ -398,7 +398,7 @@
   margin-bottom: 1.4rem;
   background: var(--card);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--moss);
+  border-left: 0.5px solid rgba(60, 60, 67, 0.12);
   border-radius: var(--radius);
   padding: 1rem 1.05rem;
   box-shadow: var(--shadow-soft);
@@ -518,13 +518,13 @@
 }
 .start-action-card.primary {
   border: 1px solid var(--line);
-  border-left: 3px solid var(--moss);
+  border-left: 0.5px solid rgba(60, 60, 67, 0.12);
   background: var(--card);
   box-shadow: var(--shadow-soft);
 }
 .start-action-card.secondary {
   border-color: var(--line);
-  border-left: 3px solid rgba(61, 107, 102, 0.35);
+  border-left: 0.5px solid rgba(60, 60, 67, 0.12);
   background: var(--card);
 }
 .start-action-icon {
@@ -710,7 +710,7 @@
   flex-wrap: wrap;
 }
 .ideal-collapse-title {
-  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.25;
