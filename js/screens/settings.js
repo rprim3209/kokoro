@@ -48,6 +48,14 @@ function renderSettingsScreen(container) {
         Verwalte mehrere Profile für dich und deine Familie. Jedes Profil besitzt seinen eigenen isolierten Schrank.
       </p>
       ${profileCardsHtml}
+      <div style="margin-top:0.75rem;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0.55rem 0.7rem;background:var(--paper);border:1px solid var(--line);border-radius:10px">
+        <div style="font-size:0.78rem;color:var(--muted);line-height:1.35">
+          <strong>Persönlicher Prüfkontext:</strong> ${activeP?.pregnancy === true ? '<span style="color:#b91c1c;font-weight:700">Schwangerschaft aktiv</span>' : 'Standard (keine besonderen Angaben)'}
+        </div>
+        <button type="button" class="ghost-btn" style="width:auto;margin:0;padding:0.35rem 0.75rem;font-size:0.76rem" onclick="openSafetyContext()">
+          ${activeP?.pregnancy === true ? '🤰 Bearbeiten' : '🛡️ Prüfkontext'}
+        </button>
+      </div>
     </div>
 
 

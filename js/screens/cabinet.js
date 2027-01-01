@@ -1089,6 +1089,7 @@ function renderCabinetContent(autoSave = true) {
       tags: appState.tags,
       accent: "#0A3323",
       actionsHtml: `
+        <button type="button" class="profile-action-btn" onclick="openSafetyContext()" style="color:${activeP?.pregnancy ? '#b91c1c' : '#4f46e5'}">${activeP?.pregnancy ? 'Schwangerschaft ✓' : 'Prüfkontext'}</button>
         <button type="button" class="profile-action-btn" onclick="openSkinTypePickerModal()" style="color:#4f46e5">Hauttyp</button>
         <button type="button" class="profile-action-btn" id="btnEditProfile">Quiz</button>
         <button type="button" class="profile-action-btn" onclick="startWithEmptyCabinet()" style="color:#92580a">Leeren</button>
@@ -1344,14 +1345,33 @@ function toggleSkinCycling(enable) {
   appState.useSkinCycling = Boolean(enable);
   if (appState.useSkinCycling) {
     if ((!appState.pm_b || appState.pm_b.length === 0) && (!appState.pm_c || appState.pm_c.length === 0)) {
-      const routineId = typeof getSelectedIdealRoutineId === "function" ? getSelectedIdealRoutineId() : "acne_barrier";
-      const routine = (typeof IDEAL_ROUTINES === "object" && IDEAL_ROUTINES[routineId]) || (typeof IDEAL_ROUTINES === "object" && IDEAL_ROUTINES.acne_barrier);
       const comp = appState.routineComplexity || "basis";
-      if (routine && typeof getIdealRoutineSteps === "function" && typeof syncListToSteps === "function") {
-        const stepsPMB = getIdealRoutineSteps(routine, "pm", comp, "b");
-        appState.pm_b = syncListToSteps(appState.pm_b, stepsPMB, false, false);
-        const stepsPMC = getIdealRoutineSteps(routine, "pm", comp, "c");
-        appState.pm_c = syncListToSteps(appState.pm_c, stepsPMC, false, false);
+      if (comp === "minimal" || comp === "basis") {
+        // Keep total unique product count unchanged in minimal/basis mode
+        appState.pm_b = Array.isArray(appState.pm_a) ? appState.pm_a.slice() : [];
+        appState.pm_c = Array.isArray(appState.pm_a) ? appState.pm_a.slice() : [];
+      } else {
+        const routineId = typeof getSelectedIdealRoutineId === "function" ? getSelectedIdealRoutineId() : "acne_barrier";
+        const routine = (typeof IDEAL_ROUTINES === "object" && IDEAL_ROUTINES[routineId]) || (typeof IDEAL_ROUTINES === "object" && IDEAL_ROUTINES.acne_barrier);
+        if (routine && typeof getIdealRoutineSteps === "function" && typeof syncListToSteps === "function") {
+          const sharedBySlot = {};
+          const seedSlots = (ids) => {
+            if (!Array.isArray(ids) || typeof checkProductMatchesSlot !== "function") return;
+            ids.forEach((id) => {
+              const p = (typeof resolveProfileCabinetProduct === "function" ? resolveProfileCabinetProduct(id) : null) || (typeof DB === "object" ? DB[id] : null);
+              if (!p) return;
+              ["reiniger", "creme", "serum"].forEach((slotKey) => {
+                if (!sharedBySlot[slotKey] && checkProductMatchesSlot(p, slotKey)) sharedBySlot[slotKey] = id;
+              });
+            });
+          };
+          seedSlots(appState.am);
+          seedSlots(appState.pm_a);
+          const stepsPMB = getIdealRoutineSteps(routine, "pm", comp, "b");
+          appState.pm_b = syncListToSteps(appState.pm_b, stepsPMB, false, false, sharedBySlot);
+          const stepsPMC = getIdealRoutineSteps(routine, "pm", comp, "c");
+          appState.pm_c = syncListToSteps(appState.pm_c, stepsPMC, false, false, sharedBySlot);
+        }
       }
     }
   } else {

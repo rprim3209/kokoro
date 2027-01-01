@@ -56,6 +56,10 @@
     if(/\b(dapsone|dapson|aczone)\b/.test(normText)) groups.add('dapsone');
     if(/\b(hydrochinon|hydroquinone)\b/.test(normText)) groups.add('hq_banned');
     if(/\b(gluconolacton|gluconolactone|lactobionic\s*acid|\bpha\b)\b/.test(normText)) groups.add('pha');
+    const strippedSalicylate = normText.replace(/\b(?:ethylhexyl|benzyl|methyl|amyl|homomenthyl|octyl|butyloctyl)\s*salicylat[e]?\b/g, '');
+    if(/\b(salicylic\s*acid|salicylsaure|salizylsaure|betaine\s*salicylate|bha)\b/.test(strippedSalicylate)) groups.add('bha');
+    const strippedGlycol = normText.replace(/\b(?:butylene|propylene|pentylene|caprylyl|dipropylene|hexylene|polyethylene)\s*glycol\b/g, '').replace(/\b(?:mandelol|bio-?mandel|prunus\s*amygdalus)\b/g, '');
+    if(/\b(glycolic\s*acid|glykolsaure|lactic\s*acid|milchsaure|mandelic\s*acid|mandelsaure|aha)\b/.test(strippedGlycol)) groups.add('aha');
     if(/\b(physical\s*scrub|peeling\s*korner|walnuss|aprikosenkern|sugar\s*scrub|zuckerpeeling)\b/.test(normText)) groups.add('physical_scrub');
     // Copper peptides: explicit name/wirk OR top-10 INCI positions only (ignore trace last-position Copper Tripeptide-1 in barrier creams like Purito Mighty Bamboo)
     const topInci = String(inciRaw).split(',').slice(0,10).join(',').toLowerCase();

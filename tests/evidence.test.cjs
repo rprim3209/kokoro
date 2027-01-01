@@ -125,4 +125,110 @@ test('no broken prodIds in IDEAL_ROUTINES / BUDGET_ROUTINE_TIERS and zero invali
   }
 });
 
+test('adult routine suggestions enforce exact total caps (2, 3, <=5) with zero Rx auto-suggestions',()=>{
+  const catCode=fs.readFileSync(path.join(__dirname,'../js/catalog.js'),'utf8');
+  const rulesCode=fs.readFileSync(path.join(__dirname,'../js/rules.js'),'utf8');
+  const irCode=fs.readFileSync(path.join(__dirname,'../js/ideal-routines.js'),'utf8');
+  const ctx={
+    window:{location:{protocol:'https:'}},
+    console,
+    globalThis:{},
+    fetch:()=>Promise.resolve({ok:false}),
+    saveState:()=>{},
+    renderMain:()=>{},
+    showToast:()=>{},
+    getActiveProfile:()=>({id:'p1',category:'adult',tags:[]}),
+    getActiveProfileCategory:()=>'adult',
+    resolveProfileCabinetProduct:null,
+    resolveCabinetProduct:null,
+    sortRoutine:(arr)=>arr,
+    appState:{
+      profile:'adult',
+      routineComplexity:'minimal',
+      useSkinCycling:false,
+      pmMode:'a',
+      am:[],
+      pm_a:[],
+      pm_b:[],
+      pm_c:[],
+      customProducts:{},
+      tags:[]
+    }
+  };
+  ctx.window.window=ctx.window;
+  vm.createContext(ctx);
+  vm.runInContext(catCode,ctx);
+  vm.runInContext('resolveProfileCabinetProduct = (id) => DB[id] || BABY_DB[id] || TEEN_DB[id] || null; resolveCabinetProduct = resolveProfileCabinetProduct;',ctx);
+  vm.runInContext(rulesCode,ctx);
+  vm.runInContext(irCode,ctx);
+
+  const countUnique=()=>vm.runInContext('getFullCabinetProductIds()',ctx);
+  const checkNoRx=(ids)=>ids.forEach(id=>{
+    const p=vm.runInContext(`DB[${JSON.stringify(id)}]`,ctx);
+    assert.ok(p&&!p.rx, 'Auto-suggested Rx product found: '+id);
+  });
+
+  for(const routineId of ['acne_barrier','oily_pores','dry_fragile','healthy_glow']){
+    ctx.appState.am=[];ctx.appState.pm_a=[];ctx.appState.pm_b=[];ctx.appState.pm_c=[];ctx.appState.useSkinCycling=false;
+    vm.runInContext(`syncAdultRoutineToComplexity('minimal', '${routineId}', true)`,ctx);
+    let ids=countUnique();
+    assert.equal(ids.length,2,`${routineId} minimal expected 2 unique, got ${ids.length}: ${ids}`);
+    assert.equal(ctx.appState.useSkinCycling,false);
+    assert.equal(ctx.appState.pm_b.length,0);
+    assert.equal(ctx.appState.pm_c.length,0);
+    checkNoRx(ids);
+
+    vm.runInContext(`syncAdultRoutineToComplexity('basis', '${routineId}', true)`,ctx);
+    ids=countUnique();
+    assert.equal(ids.length,3,`${routineId} basis expected 3 unique, got ${ids.length}: ${ids}`);
+    assert.equal(ctx.appState.useSkinCycling,false);
+    assert.equal(ctx.appState.pm_b.length,0);
+    assert.equal(ctx.appState.pm_c.length,0);
+    checkNoRx(ids);
+
+    vm.runInContext(`syncAdultRoutineToComplexity('comprehensive', '${routineId}', true)`,ctx);
+    ids=countUnique();
+    assert.ok(ids.length>=4&&ids.length<=5,`${routineId} comprehensive expected 4-5 unique, got ${ids.length}: ${ids}`);
+    checkNoRx(ids);
+  }
+
+  // Simulate user flow: minimal (2) -> switch to basis (3) & adoptAllMissingProducts -> comprehensive (5) -> minimal (2)
+  ctx.appState.am=[];ctx.appState.pm_a=[];ctx.appState.pm_b=[];ctx.appState.pm_c=[];
+  ctx.window.selectedIdealRoutineId='acne_barrier';
+  vm.runInContext(`syncAdultRoutineToComplexity('minimal', 'acne_barrier', true)`,ctx);
+  assert.equal(countUnique().length,2);
+
+  vm.runInContext(`setIdealRoutineComplexity('basis'); adoptAllMissingProducts('am');`,ctx);
+  let flowIds=countUnique();
+  assert.equal(flowIds.length,3,`Expected 3 unique after 2->3 flow, got ${flowIds.length}: ${flowIds}`);
+  assert.equal(ctx.appState.useSkinCycling,false);
+  checkNoRx(flowIds);
+
+  vm.runInContext(`setIdealRoutineComplexity('comprehensive'); adoptAllMissingProducts('am');`,ctx);
+  flowIds=countUnique();
+  assert.ok(flowIds.length>=4&&flowIds.length<=5,`Expected 4-5 unique in comprehensive, got ${flowIds.length}: ${flowIds}`);
+  checkNoRx(flowIds);
+
+  vm.runInContext(`setIdealRoutineComplexity('minimal'); adoptAllMissingProducts('am');`,ctx);
+  flowIds=countUnique();
+  assert.equal(flowIds.length,2,`Expected 2 unique after scaling back to minimal, got ${flowIds.length}: ${flowIds}`);
+  checkNoRx(flowIds);
+});
+
+test('direct raw-object assess() detects AHA/BHA safely without false positives',()=>{
+  const pair=E.assess({products:[{id:'g',name:'Glycolic Acid 7% Toner'},{id:'r',name:'Retinol 0.2% Serum'}]});
+  assert.equal(pair.verdict,'eher_nicht');
+  assert.ok(pair.findings.some(f=>f.id==='ret-acid'));
+
+  const babyBha=E.assess({products:[{id:'s',name:'BHA 2% Salicylic Acid Liquid'}],profile:{category:'baby'}});
+  assert.equal(babyBha.verdict,'konflikt');
+  assert.ok(babyBha.findings.some(f=>f.id==='eu-bha-under3'));
+
+  const spf=E.assess({products:[{id:'spf',name:'Anthelios Fluid',inci:'Aqua, Ethylhexyl Salicylate, Butylene Glycol, Citric Acid'}]});
+  assert.ok(!E.normalize({id:'spf',name:'Anthelios Fluid',inci:'Aqua, Ethylhexyl Salicylate, Butylene Glycol, Citric Acid'}).groups.has('bha'));
+  assert.ok(!E.normalize({id:'spf',name:'Anthelios Fluid',inci:'Aqua, Ethylhexyl Salicylate, Butylene Glycol, Citric Acid'}).groups.has('aha'));
+  assert.equal(spf.findings.length,0);
+});
+
+
 
