@@ -203,7 +203,63 @@ header {
   font-weight: 600;
   white-space: nowrap;
 }
-@media (max-width: 1050px) {
+.desktop-nav {
+  display: none;
+}
+@media (min-width: 960px) and (orientation: landscape) {
+  .header-inner {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 14px;
+    max-width: 1220px;
+  }
+  .desktop-nav {
+    grid-column: 2;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(118, 118, 128, 0.12);
+    border: 0.5px solid rgba(60, 60, 67, 0.08);
+    white-space: nowrap;
+  }
+  .desktop-nav-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    min-height: 30px;
+  }
+  .desktop-nav-btn:hover { color: var(--ink); }
+  .desktop-nav-btn.active {
+    background: #ffffff;
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+  .header-inner > .cat-nav-bar {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-start;
+  }
+  .header-inner > .header-tools {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+@media (max-width: 1120px) and (min-width: 960px) and (orientation: landscape) {
+  .desktop-nav-btn { padding: 6px 10px; font-size: 12.5px; }
+  .header-tools .guard-badge { display: none; }
+  #katalogStatusBadge, .catalog-status-pill { padding: 5px 9px !important; font-size: 11.5px !important; }
+}
+@media (max-width: 959px), (orientation: portrait) {
   .header-inner { grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; }
   .header-inner > .header-tools { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; }
   .header-inner > .cat-nav-bar { justify-content: flex-end; }

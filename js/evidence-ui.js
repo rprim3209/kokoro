@@ -16,12 +16,18 @@ function evidenceAssess(ids,candidate,slot){
   const prof=evidenceProfile();
   const isFullCabinet=!candidate&&prof.category==='adult';
   const amIds=typeof appState!=='undefined'&&Array.isArray(appState.am)?appState.am.slice():[];
+  const pmIds=typeof appState!=='undefined'?[
+    ...(Array.isArray(appState.pm_a)?appState.pm_a:[]),
+    ...(appState.useSkinCycling&&Array.isArray(appState.pm_b)?appState.pm_b:[]),
+    ...(appState.useSkinCycling&&Array.isArray(appState.pm_c)?appState.pm_c:[])
+  ]:[];
   return KokoroEvidence.assess({
     products,
     profile:prof,
     unresolved:unique.filter(id=>!evidenceResolve(id)),
     routineContext:isFullCabinet,
     amIds:isFullCabinet?amIds:(slot==='am'&&candidate?[candidate.id,...amIds]:amIds),
+    pmIds:isFullCabinet?pmIds:(slot==='pm'&&candidate?[candidate.id,...pmIds]:pmIds),
     coApplication:(a,b)=>{
       if(candidate&&(a===candidate.id||b===candidate.id))return {together: slot==='am'||slot==='pm'};
       return prof.category==='adult'?getProductCoApplicationInfo(a,b):{together:true};
@@ -34,14 +40,23 @@ function evidenceResult(candidate,slot){
   if(candidate){const category=evidenceProfile().category;if(category==='adult')ids=slot==='am'?(appState.am||[]):getActivePMList();}
   return evidenceAssess(ids,candidate,slot);
 }
-function evidenceStatus(v){return {passt:'ok',unbekannt:'unknown',eher_nicht:'warn',konflikt:'no'}[v]||'unknown';}
+function evidenceStatus(v){return {passt:'ok',unbekannt:'unknown',hinweis:'info',eher_nicht:'warn',konflikt:'no'}[v]||'unknown';}
 function evidenceReason(r){return r.findings[0]?.reason||(!r.empty&&r.checkStatus==='unbekannt'?'Nicht alle Produkte sind ausreichend zugeordnet. Der Check kann deshalb noch kein grünes Ergebnis anzeigen.':r.empty?'Füge deine Produkte hinzu. Danach vergleichen wir ihre Wirkstoffgruppen.':'Die erfassten Wirkstoffgruppen lösen in deiner geplanten Anwendung keine Konfliktregel aus.');}
 function evidenceCoverage(r){const c=r.coverage;if(!c||r.empty)return '';return '<dl class="check-coverage"><div><dt>Wirkstoffgruppen</dt><dd>'+c.recognized+' von '+c.total+' Produkten erfasst</dd></div><div><dt>Kombinationen</dt><dd>'+c.paired+' gemeinsam geprüft · '+c.separated+' zeitlich getrennt</dd></div><div><dt>Vollständige Rezeptur</dt><dd>'+c.verified+' von '+c.total+' verifiziert</dd></div></dl>';}
 function evidenceCard(r){
   const displayStatus=r.checkStatus||r.verdict;
-  const displayTitle=displayStatus==='passt'?'Wirkstoffcheck · kein Konflikt erkannt':(r.empty?r.title:displayStatus==='unbekannt'&&!r.findings.length?'Wirkstoffcheck · Angaben fehlen':r.title);
+  const displayTitle=displayStatus==='passt'
+    ?'Wirkstoffcheck · kein Konflikt erkannt'
+    :(r.empty?r.title:displayStatus==='unbekannt'&&!r.findings.length
+      ?'Wirkstoffcheck · Angaben fehlen'
+      :(displayStatus==='hinweis'
+        ?(r.findings.length===1?r.findings[0].title:'Praxis- & Layering-Tipps')
+        :r.title));
+  const summaryLabel=r.verdict==='konflikt'
+    ?'Warum rot?'
+    :(r.findings.length?`Details &amp; Belege (${r.findings.length})`:'Details &amp; Belege');
   const synHtml=(r.synergies&&r.synergies.length)?`<div class="evidence-synergies"><strong>Positive Kombinationen &amp; Mythen-Check</strong>${r.synergies.map(s=>`<article class="evidence-synergy-item"><strong>${escapeHtml(s.title)}</strong><small>${escapeHtml(s.products.join(' + '))}</small><p>${escapeHtml(s.reason)}</p>${s.source?`<small><a href="${escapeHtml(s.source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.source.title)}</a></small>`:''}</article>`).join('')}</div>`:'';
-  return `<section class="evidence-card ${evidenceStatus(displayStatus)}" aria-label="Kombinationscheck"><div class="evidence-heading"><span class="evidence-dot" aria-hidden="true"></span><strong>${escapeHtml(displayTitle)}</strong><span class="evidence-count">${r.products.length} Produkte</span></div><p>${escapeHtml(evidenceReason(r))}</p>${evidenceCoverage(r)}<details ${r.verdict==='konflikt'?'open':''}><summary>${r.verdict==='konflikt'?'Warum rot?':'Details &amp; Belege'}</summary><p>Grün: kein Treffer in den hinterlegten Wirkstoffregeln. Gelb: Vorsicht. Rot: konkrete Gegenanzeige. Grau: Angaben fehlen oder eine Fachprüfung ist nötig.</p><p>Geprüft werden erfasste Wirkstoffgruppen, gemeinsame Anwendung und angegebener persönlicher Kontext. Nicht geprüft werden individuelle Allergien oder die tatsächliche Verträglichkeit.</p>${r.findings.map(f=>`<article class="evidence-finding evidence-sev-${escapeHtml(f.severity)}"><strong>${escapeHtml(f.title)}</strong><small>${escapeHtml(f.products.join(' + '))}</small><p>${escapeHtml(f.reason)}</p><p class="evidence-action">${escapeHtml(f.action)}</p><small>${escapeHtml(f.evidence)}${f.source?` · <a href="${escapeHtml(f.source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(f.source.title)}</a>`:''}</small></article>`).join('')}${synHtml}${r.missing.length?`<div class="evidence-missing"><strong>Was noch fehlt</strong><ul>${r.missing.map(x=>`<li>${escapeHtml(x)}</li>`).join('')}</ul></div>`:''}<p class="evidence-scope">${escapeHtml(r.scope)} · Regelstand ${escapeHtml(r.version)}</p></details></section>`;
+  return `<section class="evidence-card ${evidenceStatus(displayStatus)}" aria-label="Kombinationscheck"><div class="evidence-heading"><span class="evidence-dot" aria-hidden="true"></span><strong>${escapeHtml(displayTitle)}</strong><span class="evidence-count">${r.products.length} Produkte</span></div><p>${escapeHtml(evidenceReason(r))}</p>${evidenceCoverage(r)}<details ${r.verdict==='konflikt'?'open':''}><summary>${summaryLabel}</summary><p>Grün: kein Treffer. Blau: Alltags- &amp; Layering-Tipp. Gelb: Vorsicht. Rot: konkrete Gegenanzeige. Grau: Angaben fehlen oder eine Fachprüfung ist nötig.</p><p>Geprüft werden erfasste Wirkstoffgruppen, gemeinsame Anwendung und angegebener persönlicher Kontext. Nicht geprüft werden individuelle Allergien oder die tatsächliche Verträglichkeit.</p>${r.findings.map(f=>`<article class="evidence-finding evidence-sev-${escapeHtml(f.severity)}"><strong>${escapeHtml(f.title)}</strong><small>${escapeHtml(f.products.join(' + '))}</small><p>${escapeHtml(f.reason)}</p><p class="evidence-action">${escapeHtml(f.action)}</p><small>${escapeHtml(f.evidence)}${f.source?` · <a href="${escapeHtml(f.source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(f.source.title)}</a>`:''}</small></article>`).join('')}${synHtml}${r.missing.length?`<div class="evidence-missing"><strong>Was noch fehlt</strong><ul>${r.missing.map(x=>`<li>${escapeHtml(x)}</li>`).join('')}</ul></div>`:''}<p class="evidence-scope">${escapeHtml(r.scope)} · Regelstand ${escapeHtml(r.version)}</p></details></section>`;
 }
 function evidencePrognosis(r){return {evidence:r,empty:r.empty,status:r.empty?'empty':evidenceStatus(r.verdict),verdict:r.verdict,title:r.title,topAlert:evidenceReason(r),points:[escapeHtml(evidenceReason(r))],shortPoints:[escapeHtml(evidenceReason(r))],whyNotes:r.missing.map(escapeHtml),flagged:r.findings.reduce((flags,f)=>{for(const id of f.productIds){if(!flags[id]||KokoroEvidence.ranks[f.severity]>KokoroEvidence.ranks[flags[id].outcome])flags[id]={outcome:f.severity,reason:f.reason};}return flags;},{}),cabinetHits:r.findings};}
 function productIngredients(p){

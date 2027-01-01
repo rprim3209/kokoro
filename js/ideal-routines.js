@@ -518,43 +518,29 @@ function renderTypRegal(tab, currentList) {
         <div class="ideal-collapse-body">
 
       <div class="typ-regal-shelf-header">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-          <div>
-            <div style="display:inline-flex;align-items:center;gap:6px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--gold);margin-bottom:2px">
-              <span>🪵</span> Typ-Regal · Nebeneinander-Vergleich
-            </div>
-            <h3 style="font-family:'Iowan Old Style', Palatino, Georgia, serif;font-size:1.24rem;margin:0 0 3px;letter-spacing:-0.01em">
-              So könnte eine passende ${isAM ? 'Morgen-Routine' : 'Abend-Routine'} für deinen Hauttyp aussehen
-            </h3>
-          </div>
-          <span class="tag" style="background:#f4ece0;color:#5a4328;font-weight:700">
-            ${routine.badge}
-          </span>
-        </div>
-
-        <p class="typ-regal-desc-short">
+        <p class="typ-regal-desc-short" style="margin:0 0 10px">
           ${routine.desc}
         </p>
 
         <!-- Routine-Umfang / Komplexitäts-Umschalter -->
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-          <span style="font-size:0.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.03em">Routine-Aufwand:</span>
+          <span style="font-size:0.74rem;font-weight:600;color:var(--muted)">Umfang:</span>
           <div class="ideal-type-pills">
             <button type="button" class="ideal-type-pill ${currentComplexity === 'minimal' ? 'active' : ''}" onclick="setIdealRoutineComplexity('minimal')">
-              ⚡ 2 Produkte (Minimal)
+              2 (Minimal)
             </button>
             <button type="button" class="ideal-type-pill ${currentComplexity === 'basis' ? 'active' : ''}" onclick="setIdealRoutineComplexity('basis')">
-              🌿 3 Produkte (Basis)
+              3 (Basis)
             </button>
             <button type="button" class="ideal-type-pill ${currentComplexity === 'comprehensive' ? 'active' : ''}" onclick="setIdealRoutineComplexity('comprehensive')">
-              ✨ 4–5 Produkte (Umfassend)
+              4–5 (Umfassend)
             </button>
           </div>
         </div>
 
         <!-- Hauttyp-Umschalter -->
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <span style="font-size:0.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.03em">Hauttyp wählen:</span>
+          <span style="font-size:0.74rem;font-weight:600;color:var(--muted)">Hauttyp:</span>
           <div class="ideal-type-pills">
             ${pills.map(p => `
               <button type="button" class="ideal-type-pill ${p.id === routineId ? 'active' : ''}" onclick="setIdealRoutineType('${p.id}')">
@@ -567,10 +553,10 @@ function renderTypRegal(tab, currentList) {
 
       <!-- Abdeckungs-Balken & Schnell-Aktion -->
       <div class="coverage-bar-card">
-        <div style="flex:1;min-width:180px">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;font-weight:700;margin-bottom:5px">
-            <span>Routine-Abdeckung: ${coveredCount} von ${totalCount} Schritten belegt · Gesamt ${cabinetUniqueCount}/${targetCap}</span>
-            <span style="color:${pct === 100 && !overCap ? 'var(--ok)' : 'var(--ink)'}">${pct}%</span>
+        <div style="flex:1;min-width:160px">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;font-weight:600;margin-bottom:5px;gap:8px">
+            <span>${coveredCount}/${totalCount} Schritte · Gesamt ${cabinetUniqueCount}/${targetCap}</span>
+            <span style="color:${pct === 100 && !overCap ? 'var(--ok)' : 'var(--ink)'};font-variant-numeric:tabular-nums">${pct}%</span>
           </div>
           <div class="coverage-progress">
             <div class="coverage-progress-fill" style="width:${pct}%;background:${pct === 100 && !overCap ? 'var(--ok)' : (pct >= 50 ? 'var(--moss)' : '#d97706')}"></div>
@@ -578,16 +564,16 @@ function renderTypRegal(tab, currentList) {
         </div>
         <div>
           ${missingCount > 0 ? `
-            <button type="button" class="btn-adopt" style="font-size:0.76rem;padding:6px 11px" onclick="adoptAllMissingProducts('${tab}')">
-              ⚡ Alle ${missingCount} Lücken füllen
+            <button type="button" class="btn-adopt" style="font-size:0.76rem;padding:6px 12px" onclick="adoptAllMissingProducts('${tab}')">
+              ${missingCount} Lücken füllen
             </button>
           ` : (overCap ? `
-            <button type="button" class="btn-adopt" style="font-size:0.76rem;padding:6px 11px" onclick="adoptAllMissingProducts('${tab}')">
-              ✂️ Auf ${targetCap} Produkte anpassen
+            <button type="button" class="btn-adopt" style="font-size:0.76rem;padding:6px 12px" onclick="adoptAllMissingProducts('${tab}')">
+              Auf ${targetCap} anpassen
             </button>
           ` : `
-            <span style="font-size:0.78rem;font-weight:700;color:var(--ok);background:var(--ok-bg);padding:4px 9px;border-radius:6px;display:inline-flex;align-items:center;gap:4px">
-              ✓ Komplett abgedeckt
+            <span style="font-size:0.76rem;font-weight:600;color:var(--ok);background:var(--ok-bg);padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px">
+              ✓ Komplett
             </span>
           `)}
         </div>
@@ -597,11 +583,12 @@ function renderTypRegal(tab, currentList) {
 
       <!-- Vergleichs-Karten (Was habe ich vs. Was wäre sinnvoll) -->
       <div class="typ-compare-list">
-        ${steps.map((st, idx) => {
+        ${steps.map((st) => {
           const idealP = DB[st.prodId];
           if (!idealP) return "";
           const isIdentical = currentList.includes(st.prodId);
           const coveredP = checkSlotCovered(st.slotKey, tab, currentList);
+          const shortWhy = st.why || idealP.wirk || "";
 
           return `
             <div class="typ-compare-card">
@@ -611,57 +598,50 @@ function renderTypRegal(tab, currentList) {
                   ${coveredP ? '✓' : '!'}
                 </div>
                 <div style="min-width:0;flex:1">
-                  <div style="font-size:0.68rem;text-transform:uppercase;font-weight:700;color:var(--muted);letter-spacing:0.04em">
-                    Dein Schrank · ${st.slotName}
+                  <div style="font-size:0.7rem;font-weight:600;color:var(--muted)">
+                    ${escapeHtml(st.slotName)}
                   </div>
-                  <div style="font-size:0.86rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                    ${coveredP ? (coveredP.brand + " " + coveredP.name) : `<span style="color:#b91c1c;font-style:italic">Hier fehlt noch: ${st.slotName}</span>`}
-                  </div>
-                  <div style="font-size:0.74rem;color:var(--muted);line-height:1.2;margin-top:1px">
-                    ${coveredP ? (coveredP.wirk || 'Im Schrank') : 'Kein Produkt für diesen Schritt'}
+                  <div style="font-size:0.86rem;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                    ${coveredP ? escapeHtml((coveredP.brand ? coveredP.brand + " " : "") + coveredP.name) : `<span style="color:#b91c1c;font-weight:500">Fehlt noch</span>`}
                   </div>
                 </div>
               </div>
 
               <!-- MITTE: Pfeil / Divider -->
-              <div class="typ-compare-divider">⟷</div>
+              <div class="typ-compare-divider" aria-hidden="true">→</div>
 
-              <!-- RECHTS: Was sinnvoll wäre -->
-              <div class="typ-slot-box" style="background:#fafafa;padding:6px 9px;border-radius:8px;border:1px solid #f0eae1">
-                <div class="bottle-icon" style="transform:scale(0.75);margin-left:-4px">
+              <!-- RECHTS: Passender Vorschlag -->
+              <div class="typ-slot-box" style="background:rgba(118,118,128,0.05);padding:7px 10px;border-radius:10px">
+                <div class="bottle-icon" style="transform:scale(0.76);margin:-4px 0 -4px -4px">
                   ${renderBottle(idealP)}
                 </div>
                 <div style="min-width:0;flex:1">
-                  <div style="display:flex;align-items:center;gap:6px">
-                    <span style="font-size:0.68rem;text-transform:uppercase;font-weight:700;color:var(--ok);letter-spacing:0.04em">
-                      Passt gut hier: ${idealP.name}
-                    </span>
+                  <div style="font-size:0.84rem;font-weight:600;color:var(--ink);line-height:1.25">
+                    ${escapeHtml((idealP.brand ? idealP.brand + " " : "") + idealP.name)}
                   </div>
-                  <div style="font-size:0.75rem;color:var(--muted);line-height:1.3;margin-top:1px">
-                    Produktvorschlag für diesen Pflegeschritt. Aktuelle Herstellerangaben und individuelle Verträglichkeit beachten.
+                  <div style="font-size:0.75rem;color:var(--muted);line-height:1.35;margin-top:2px">
+                    ${escapeHtml(shortWhy)}
                   </div>
-                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:3px">
-                    <span style="font-size:0.68rem;font-weight:600;color:var(--ok)">${idealP.store || 'dm / Drogerie'}</span>
-                    ${idealP.ff ? '<span class="tag ff" style="font-size:0.62rem;padding:0 4px">🌸 parfümfrei</span>' : ''}
-                    ${idealP.nc ? '<span class="tag nc" style="font-size:0.62rem;padding:0 4px">NC: Herstellerangabe</span>' : ''}
-                    ${idealP.cf ? '<span class="tag cf" style="font-size:0.62rem;padding:0 4px">🐰 CF-Angabe</span>' : ''}
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">
+                    <span style="font-size:0.7rem;font-weight:500;color:var(--muted)">${escapeHtml(idealP.store || 'dm / Drogerie')}</span>
+                    ${idealP.ff === true ? '<span class="tag ff" style="font-size:0.65rem;padding:1px 6px">Parfümfrei</span>' : ''}
                   </div>
                 </div>
               </div>
 
               <!-- AKTION: 1-Tipp Übernahme -->
-              <div style="text-align:right">
+              <div class="typ-compare-action" style="text-align:right">
                 ${isIdentical ? `
-                  <span style="font-size:0.75rem;font-weight:700;color:#166534;background:#dcfce7;padding:5px 9px;border-radius:6px;display:inline-block">
+                  <span style="font-size:0.75rem;font-weight:600;color:#166534;background:#dcfce7;padding:5px 10px;border-radius:999px;display:inline-block;white-space:nowrap">
                     ✓ Im Schrank
                   </span>
                 ` : (coveredP ? `
-                  <button type="button" class="btn-adopt-alt" onclick="adoptIdealProduct('${idealP.id}', '${tab}')" title="Dieses empfohlene Produkt zusätzlich in deinen Schrank stellen">
-                    + Als Alternative
+                  <button type="button" class="btn-adopt-alt" onclick="adoptIdealProduct('${idealP.id}', '${tab}')" title="Zusätzlich in deinen Schrank stellen">
+                    + Alternative
                   </button>
                 ` : `
                   <button type="button" class="btn-adopt" onclick="adoptIdealProduct('${idealP.id}', '${tab}')" title="Per 1-Klick in deinen Schrank stellen">
-                    In meinen Schrank
+                    Hinzufügen
                   </button>
                 `)}
               </div>
@@ -669,6 +649,9 @@ function renderTypRegal(tab, currentList) {
           `;
         }).join("")}
       </div>
+      <p class="evidence-scope" style="margin:10px 0 0;font-size:0.74rem;color:var(--muted)">
+        Unverbindliche Produktvorschläge. Aktuelle Herstellerangaben und individuelle Verträglichkeit beachten.
+      </p>
         </div>
       </details>
 

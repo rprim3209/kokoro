@@ -1276,18 +1276,18 @@
     transition: width 0.3s ease;
   }
   .typ-compare-list {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
   .typ-compare-card {
     background: var(--card);
-    border: 1px solid var(--line);
-    border-left: 0.5px solid rgba(60, 60, 67, 0.12);
+    border: 0.5px solid rgba(60, 60, 67, 0.14);
     border-radius: var(--radius);
-    padding: 14px 16px;
+    padding: 13px 16px;
     display: grid;
-    grid-template-columns: 1fr auto 1.3fr auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr) auto;
     align-items: center;
     gap: 14px;
     transition: box-shadow 0.15s ease;
@@ -1296,10 +1296,22 @@
   .typ-compare-card:hover {
     box-shadow: 0 3px 12px rgba(0,0,0,0.04);
   }
+  @container (max-width: 640px) {
+    .typ-compare-card {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    .typ-compare-divider {
+      display: none;
+    }
+    .typ-compare-action {
+      text-align: left !important;
+    }
+  }
   @media (max-width: 680px) {
     .typ-compare-card {
-      grid-template-columns: 1fr;
-      gap: 8px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
     }
     .typ-compare-divider {
       display: none;

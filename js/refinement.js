@@ -4,7 +4,12 @@
 const icons={start:'<path d="m3 11 9-8 9 8v10h-6v-7H9v7H3z"/>',cabinet:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 12h16M12 3v18M9 8v1m6 7v1"/>',scan:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8v8m4-8v8m4-8v8"/>',settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'};
 let returnFocus=null;
 function polish(){
- for(const [name,path] of Object.entries(icons)){const b=document.getElementById('navTab_'+name);if(!b)continue;const icon=b.querySelector('.tab-icon');if(icon&&!icon.querySelector('svg'))icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');}
+ for(const [name,path] of Object.entries(icons)){
+   const b=document.getElementById('navTab_'+name);
+   if(b){const icon=b.querySelector('.tab-icon');if(icon&&!icon.querySelector('svg'))icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');}
+   const d=document.getElementById('deskNav_'+name);
+   if(d)d.setAttribute('aria-current',d.classList.contains('active')?'page':'false');
+ }
  const main=document.getElementById('appContent');
  main.classList.toggle('routine-layout',appState.view==='cabinet');main.classList.toggle('home-layout',appState.view==='start');
  const tabs=main.querySelector('.routine-tabs');
@@ -21,9 +26,15 @@ function polish(){
    if(list&&evidence&&!evidence.dataset.ordered){evidence.dataset.ordered='true';list.after(evidence);}
  }
  if(appState.view==='cabinet'&&!main.querySelector('.routine-primary')){
- const primary=document.createElement('div'),secondary=document.createElement('div');primary.className='routine-primary';secondary.className='routine-secondary';
- for(const child of [...main.children]){(child.matches('.cabinet-title,.routine-tabs,.routine-add-row,.step-list,.empty-shelf,.simple-pm-bar,.mode-switcher')?primary:secondary).append(child);}
+ const primary=document.createElement('div'),secondary=document.createElement('div'),wide=document.createElement('div');
+ primary.className='routine-primary';secondary.className='routine-secondary';wide.className='routine-wide';
+ for(const child of [...main.children]){
+   if(child.matches('.cabinet-title,.routine-tabs,.routine-add-row,.step-list,.empty-shelf,.simple-pm-bar,.mode-switcher'))primary.append(child);
+   else if(child.matches('.typ-regal-container'))wide.append(child);
+   else secondary.append(child);
+ }
  main.append(primary,secondary);
+ if(wide.children.length)main.append(wide);
  }
  }
  function polishModal(){

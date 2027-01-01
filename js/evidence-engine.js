@@ -18,8 +18,8 @@
     fulton: {title:'Fulton 1989 · Komedogenitäts-Index & Follikelschwellung',url:'https://pubmed.ncbi.nlm.nih.gov/2529713/',kind:'Dermatologische Studie'},
     occlusion: {title:'Kligman 1972 · Acne cosmetica & Okklusions-Hypoxie',url:'https://pubmed.ncbi.nlm.nih.gov/4263158/',kind:'Dermatologische Grundlagenarbeit'}
   };
-  const labels={konflikt:'Nicht anwenden · Grund beachten',eher_nicht:'Mit Vorsicht kombinieren',unbekannt:'Basischeck · kein bekannter Konflikt',passt:'Kein hinterlegter Konflikt erkannt'};
-  const ranks={passt:0,unbekannt:1,eher_nicht:2,konflikt:3};
+  const labels={konflikt:'Nicht anwenden · Grund beachten',eher_nicht:'Mit Vorsicht kombinieren',hinweis:'Praxis- & Layering-Tipp',unbekannt:'Basischeck · kein bekannter Konflikt',passt:'Kein hinterlegter Konflikt erkannt'};
+  const ranks={passt:0,unbekannt:1,hinweis:2,eher_nicht:3,konflikt:4};
 
   function isAcneProfile(profile) {
     if (!profile) return false;
@@ -34,11 +34,18 @@
     const text = [profile.name, profile.subtitle, profile.skinType, ...tags].join(' ').toLowerCase();
     return /sensibel|sensitive|barriere-?fragil|parf[üu]mfrei|duftstofffrei|rosazea|rosacea|atop/i.test(text);
   }
+  function isDryProfile(profile) {
+    if (!profile) return false;
+    const tags = Array.isArray(profile.tags) ? profile.tags.map(t => String(t).toLowerCase()) : [];
+    const text = [profile.name, profile.subtitle, profile.skinType, ...tags].join(' ').toLowerCase();
+    return /trocken|dry|barriere-?fragil|sensibel|sensitive|schupp|dehydr/i.test(text);
+  }
 
   function normalize(p) {
     p=p||{};
     const inciRaw = Array.isArray(p.inci)?p.inci.join(', '):(p.inci||p.ingredients_text||'');
     const nameWirk = [p.name, p.wirk].filter(Boolean).join(' ').toLowerCase();
+    const normNameWirk = nameWirk.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const text=[p.name,p.wirk,inciRaw].filter(Boolean).join(' ').toLowerCase();
     const normText=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const groups=new Set(p.klassen||p.groups||[]);
@@ -75,10 +82,24 @@
     const ret=groups.has('retinoid_rx')||groups.has('retinoid_cos')||groups.has('retinoid');
     const photolabileRet = ret && !groups.has('adapalene') && /\b(retinol|retinal|tretinoin)\b/.test(normText);
     const hasBarrierSupport = groups.has('support') || /\b(ceramid|ceramide|panthenol|madecassoside|centella|cica|beta-?glucan|ectoin|squalan|squalane)\b/.test(normText);
+    const rinse = p.rinseOff===true||p.kat==='reiniger'||p.slot==='reiniger';
+    const isSpf = groups.has('sunscreen') || groups.has('uv');
+    const isMoisturizer = (p.kat==='creme'||p.slot==='creme') && !isSpf;
+    const isOilCleanser = rinse && /(?:reinigungs|cleansing)[\s-]*(?:ol|oil|balm|balsam)|\b(?:oil|ol|balm|balsam)\b/i.test(normNameWirk);
+    const isMicellar = rinse && /(?:mizell|micell)/i.test(normNameWirk);
+    const isFoamingCleanser = rinse && !isOilCleanser && !isMicellar && /(?:schaum|foam|mousse|sodium\s*lauryl|sodium\s*laureth|\bsls\b|\bsles\b)/i.test(normText);
+    const isOilOrBalm = !rinse && !isSpf && !/\b(hydrogel|gel-?creme|water\s*gel|fluid)\b/i.test(normNameWirk) &&
+      (/(?:pflege|haut|gesichts|mandel|jojoba|argan|rosen|hagebutten)?\bol\b|(?:pflege|haut|gesichts|mandel|jojoba|argan|rosen|hagebutten)ol\b|\b(?:oil|squalane|squalan|salbe|ointment|vaseline|petrolatum|cold-?cream)\b|(?:balsam|balm|baume)\b/i.test(normNameWirk) ||
+       /^\s*(?:squalane|petrolatum|paraffinum liquidum|butyrospermum parkii|simmondsia chinensis|helianthus annuus|prunus amygdalus)/i.test(inciRaw));
+    const isWaterySerum = !rinse && !isOilOrBalm && (p.kat==='serum'||groups.has('humectant')) && !/\b(squalane|in\s*oil|\bol\b)\b/i.test(normNameWirk);
+    const hasTopAlcoholDenat = /\balcohol\s*denat\.?\b/i.test(String(inciRaw).split(',').slice(0,4).join(','));
+    const isHighNiacinamide = !rinse && groups.has('niacinamide') && /\b(?:5|8|10|12|15|20)\s*%\b|niacinamide\s*(?:5|8|10)|b-?bomb|nia\s*10/i.test(normNameWirk);
     return {
       raw:p, id:p.id||'', name:p.name||'Produkt ohne Namen', groups, ret,
       rx:!!p.rx||groups.has('retinoid_rx'),
-      rinse:p.rinseOff===true||p.kat==='reiniger',
+      rinse,
+      isSpf, isMoisturizer, isOilCleanser, isMicellar, isFoamingCleanser,
+      isOilOrBalm, isWaterySerum, hasTopAlcoholDenat, isHighNiacinamide,
       complete:p.evidence?.formulaVerified===true&&!!p.evidence?.sourceUrl,
       derivative, retinolPct, photolabileRet, hasBarrierSupport, ff:p.ff
     };
@@ -90,7 +111,8 @@
     const findings=[]; const missing=[]; const synergies=[];
     let paired=0, separated=0;
     const amSet = new Set(Array.isArray(input.amIds) ? input.amIds : []);
-    const add=(id,severity,title,reason,action,ps,source,evidence='Vorsichtshinweis')=>findings.push({id,severity,title,reason,action,productIds:ps.map(p=>p.id),products:ps.map(p=>p.name),source:source?sources[source]:null,evidence,reviewedAt:'2026-12-30'});
+    const pmSet = new Set(Array.isArray(input.pmIds) ? input.pmIds : []);
+    const add=(id,severity,title,reason,action,ps,source,evidence='Vorsichtshinweis')=>findings.push({id,severity,title,reason,action,productIds:ps.map(p=>p.id),products:ps.map(p=>p.name),source:source?sources[source]:null,evidence,reviewedAt:'2027-01-01'});
     const addSyn=(id,title,reason,ps,source)=>synergies.push({id,title,reason,productIds:ps.map(p=>p.id),products:ps.map(p=>p.name),source:source?sources[source]:null});
 
     for(const p of items){
@@ -114,6 +136,12 @@
       }
       if((profile.category==='baby' || isSensitiveProfile(profile)) && p.ff === false && !p.rinse) {
         add('fragrance-baby-sensitive','eher_nicht','Duftstoffe bei sensibler Haut / Babyhaut',p.name+' ist nicht parfümfrei deklariert (enthält Duftstoffe/Parfum). Bei Babyhaut oder sensibler Barriere erhöht das Risiko für Kontaktallergien und Reizungen.','Für empfindliche oder Babyhaut parfümfreie Formulierungen bevorzugen.',[p],null,'Dermatologischer Vorsichtshinweis');
+      }
+      if(isDryProfile(profile) && (p.hasTopAlcoholDenat || p.isFoamingCleanser)) {
+        add('drying-base-for-dry','hinweis','Austrocknende Basis bei trockener/sensibler Haut',p.name+' enthält viel Alcohol denat. in den oberen INCI-Plätzen oder schäumende Tenside. Das kann trockene oder barriereschwache Haut spannen lassen.','Bei Trockenheit oder Brennen lieber zu einer alkoholfreien Lotion/Gel-Reinigung wechseln.',[p],null,'Praxis- & Galenik-Tipp');
+      }
+      if((isDryProfile(profile) || isSensitiveProfile(profile)) && p.isMicellar) {
+        add('micellar-rinse-tip','hinweis','Mizellenwasser lieber mit Wasser abspülen','Tensidrückstände aus Mizellenwasser ('+p.name+') können empfindliche Haut über Nacht austrocknen.','Kurz mit lauwarmem Wasser abspülen, bevor Serum oder Creme aufgetragen wird.',[p],null,'Praxis- & Alltags-Tipp');
       }
       if(p.groups.has('ab_top')&&!items.some(x=>x.groups.has('bpo'))) {
         add('antibiotic-plan','eher_nicht','Behandlungsplan prüfen','Ein topisches Antibiotikum ist erfasst. Laut AAD-Leitlinie 2024 sollten Antibiotika nie als Monotherapie gegen Akne eingesetzt werden (Resistenzrisiko).','Verordnung mit der Praxis abgleichen; BPO nicht eigenständig hinzufügen.',[p],'aad','Leitlinienhinweis · AAD 2024');
@@ -198,20 +226,56 @@
       if((g(a,'physical_scrub')&&(b.ret||leaveOnAcid(b)||g(b,'bpo')))||(g(b,'physical_scrub')&&(a.ret||leaveOnAcid(a)||g(a,'bpo')))) {
         add('scrub-active','eher_nicht','Mechanisches Peeling + starker Wirkstoff','Schleifpartikel neben Retinoid, Säure oder BPO können Mikroverletzungen und Barrierestress verstärken.','An Tagen mit starken Wirkstoffen auf mechanische Peelings verzichten.',pair,null,'Barriere-Schutz');
       }
+
+      // Everyday non-medical layering & redundancy tips (blue "hinweis" tier)
+      if((a.isOilOrBalm&&b.isSpf)||(b.isOilOrBalm&&a.isSpf)) {
+        add('oil-under-spf','hinweis','Öl oder schwerer Balsam unter LSF','Öle und schwere Balsame können die gleichmäßige Filmbildung des UV-Schutzes stören (Abrollen, Lücken im Schutzfilm).','Öl oder Balsam lieber abends verwenden; morgens unter LSF ein leichtes Gel oder Serum nutzen.',pair,null,'Layering- & Formulierungstipp');
+      }
+      if(a.isSpf&&b.isSpf) {
+        add('duplicate-spf','hinweis','Zwei Sonnenschutz-Produkte kombiniert','LSF addiert sich nicht (50 + 50 ≠ 100); unterschiedliche Filtersysteme können abrollen oder sich gegenseitig schwächen.','Einen Sonnenschutz auswählen und in ausreichender Menge auftragen.',pair,null,'Layering- & Formulierungstipp');
+      }
+      if((a.isOilOrBalm&&b.isWaterySerum)||(b.isOilOrBalm&&a.isWaterySerum)) {
+        add('layering-order-hint','hinweis','Schichtfolge beachten: Wasser vor Öl/Balsam','Wasserfreie Öle oder schwere Balsame vor wässrigen Seren behindern die Aufnahme und können zu Abrollen führen.','Immer zuerst das wässrige Serum auftragen, danach Creme oder Öl.',pair,null,'Schichtfolge-Tipp');
+      }
+      if(a.rinse&&b.rinse&&!(a.isOilCleanser!==b.isOilCleanser)) {
+        add('duplicate-cleanser','hinweis','Zwei Reiniger im selben Schritt','Zwei wässrige Reiniger hintereinander entfetten meist unnötig (Ausnahme: Öl-/Balsam-Reiniger + mildes Gel beim Double Cleansing).','Einen milden Reiniger wählen oder abends auf Öl + Gel kombinieren.',pair,null,'Redundanz-Tipp');
+      }
+      if(a.isMoisturizer&&b.isMoisturizer) {
+        add('duplicate-moisturizer','hinweis','Zwei Cremes im selben Schritt','Zwei Feuchtigkeitscremes übereinander bringen selten Zusatznutzen, kosten mehr und können schwer aufliegen oder abrollen.','Eine passende Creme je Tageszeit nutzen oder gezielt auf trockene Stellen beschränken.',pair,null,'Redundanz-Tipp');
+      }
+      if(!a.rinse&&!b.rinse&&((a.isHighNiacinamide&&b.groups.has('niacinamide'))||(b.isHighNiacinamide&&a.groups.has('niacinamide')))) {
+        add('niacinamide-stacking','hinweis','Hohes Niacinamid doppelt geschichtet','Studien sehen den Nutzen meist bei 2–5 %. Zwei Produkte mit höherem Niacinamid-Anteil erhöhen eher das Risiko für Flush/Reizung ohne Mehrwert.','Ein Niacinamid-Serum reicht in der Regel pro Anwendung.',pair,null,'Dosierungs- & Alltagstipp');
+      }
+      if(!a.rinse&&!b.rinse&&a.ff===false&&b.ff===false) {
+        add('fragrance-stacking','hinweis','Mehrere parfümierte Produkte gestapelt','Zwei beduftete Leave-on-Produkte summieren die Duftstoff-Allergenlast (EU 2023/1545) unnötig auf der Haut.','Mindestens ein Produkt durch eine parfümfreie Basis ersetzen.',pair,null,'Alltags- & Allergentipp');
+      }
     }
 
     // Routine-context checks (gated so standalone pairwise tests are untouched)
     if(input.routineContext === true && items.length > 0) {
-      const hasSpf = items.some(p => p.groups.has('sunscreen') || p.groups.has('uv'));
+      const hasSpf = items.some(p => p.isSpf);
       const photoItems = items.filter(p => (p.groups.has('aha') && !p.rinse) || p.ret);
       if(photoItems.length > 0 && !hasSpf) {
         add('photosensitizer-no-spf','eher_nicht','UV-Schutz fehlt bei AHA/Retinoid','AHA-Säuren und Retinoide erhöhen die UV-Empfindlichkeit (FDA AHA-Hinweis). In dieser Routine ist aktuell kein LSF hinterlegt.','Täglich Breitband-Sonnenschutz (LSF 30–50+) morgens ergänzen.',photoItems,'fda_aha','Behördenhinweis · FDA');
+      } else if(amSet.size > 0 && !hasSpf) {
+        add('am-missing-spf','hinweis','Morgen-Routine ohne Sonnenschutz (LSF)','In deiner Morgen-Routine ist aktuell kein LSF hinterlegt. UV-Schutz ist die wirksamste tägliche Basis-Pflege gegen Hautalterung und Pickelmale.','Morgens einen passenden Breitband-LSF (30–50+) ergänzen.',items.filter(p => amSet.has(p.id)).slice(0, 1),null,'Basis-Routine-Tipp');
       }
       if(amSet.size > 0) {
         const amPhotoRet = items.filter(p => amSet.has(p.id) && p.photolabileRet);
         if(amPhotoRet.length > 0) {
           add('retinoid-am','eher_nicht','Lichtempfindliches Retinoid morgens','Retinol, Retinal und Tretinoin sind lichtempfindlich und können durch UV-Licht an Wirksamkeit verlieren (Adapalen ist photostabiler).','In der Regel abends anwenden und morgens LSF nutzen.',amPhotoRet,'differin','Anwendungshinweis');
         }
+      }
+      if(pmSet.size > 0) {
+        const pmSpf = items.filter(p => pmSet.has(p.id) && p.isSpf);
+        if(pmSpf.length > 0) {
+          add('spf-in-pm','hinweis','Sonnenschutz in der Abend-Routine','UV-Filter bringen nachts keinen Nutzen und legen sich unnötig als Film auf die Haut.','LSF nur morgens nutzen und abends abwaschen.',pmSpf,null,'Routine-Tipp');
+        }
+      }
+      const hasMoistOrBalm = items.some(p => p.isMoisturizer || p.isOilOrBalm);
+      const harshOrActive = items.filter(p => p.isFoamingCleanser || p.ret || p.groups.has('bpo') || p.groups.has('aha') || p.groups.has('bha') || p.groups.has('ascorbic'));
+      if(!hasMoistOrBalm && harshOrActive.length > 0) {
+        add('active-without-moisturizer','hinweis','Wirkstoff / Schaumreiniger ohne Feuchtigkeitspflege','Aktive Wirkstoffe oder schäumende Reiniger ohne anschließende Creme können die Hautbarriere leichter austrocknen.','Eine leichte Feuchtigkeits- oder Barrierecreme ergänzen.',harshOrActive.slice(0, 2),null,'Basis-Routine-Tipp');
       }
     }
 
@@ -225,10 +289,10 @@
     const checkStatus=findings.length?verdict:(basicChecked?'passt':'unbekannt');
     return {
       coverage:{recognized:items.filter(p=>p.groups.size>0).length,total:items.length,paired,separated,verified:items.filter(p=>p.complete).length},
-      checkStatus,basicChecked,version:'evidence-2.0.0',verdict,
+      checkStatus,basicChecked,version:'evidence-2.1.0',verdict,
       title:!items.length?'Deine Routine ist noch leer':(verdict==='unbekannt'&&findings.length?findings[0].title:labels[verdict]),
       findings,synergies:uniqueSynergies,missing,products:items.map(x=>x.raw),
-      scope:'Orientierung zu hinterlegten Regeln (EU 2024/996, EU 1223/2009, AAD 2024, FDA, Embryotox). Keine Garantie individueller Verträglichkeit.',
+      scope:'Orientierung zu hinterlegten Regeln (EU 2024/996, EU 1223/2009, AAD 2024, FDA, Embryotox) sowie praxisnahen Alltags- & Layering-Tipps. Keine Garantie individueller Verträglichkeit.',
       empty:!items.length
     };
   }

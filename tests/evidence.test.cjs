@@ -230,5 +230,70 @@ test('direct raw-object assess() detects AHA/BHA safely without false positives'
   assert.equal(spf.findings.length,0);
 });
 
+test('evidence-2.1.0 blue hinweis tier ranking and everyday basic-routine rules',()=>{
+  // Severity ranking order
+  assert.ok(E.ranks.passt < E.ranks.unbekannt);
+  assert.ok(E.ranks.unbekannt < E.ranks.hinweis);
+  assert.ok(E.ranks.hinweis < E.ranks.eher_nicht);
+  assert.ok(E.ranks.eher_nicht < E.ranks.konflikt);
+
+  // Pairwise everyday rules
+  const oilSpf=E.assess({products:[{id:'oil',name:'Calendula Pflegeöl',kat:'creme'},{id:'spf',name:'Sonnenfluid LSF 50+',kat:'spf'}]});
+  assert.equal(oilSpf.verdict,'hinweis');
+  assert.ok(oilSpf.findings.some(f=>f.id==='oil-under-spf'));
+
+  const dupSpf=E.assess({products:[{id:'s1',name:'Fluid LSF 50+',kat:'spf'},{id:'s2',name:'Creme LSF 30',kat:'spf'}]});
+  assert.ok(dupSpf.findings.some(f=>f.id==='duplicate-spf'));
+
+  const order=E.assess({products:[{id:'oil',name:'Calendula Pflegeöl',kat:'creme'},{id:'ser',name:'Hyaluron Serum',kat:'serum'}]});
+  assert.ok(order.findings.some(f=>f.id==='layering-order-hint'));
+
+  const dupClean=E.assess({products:[{id:'c1',name:'Waschgel Mild',kat:'reiniger'},{id:'c2',name:'Reinigungsschaum',kat:'reiniger'}]});
+  assert.ok(dupClean.findings.some(f=>f.id==='duplicate-cleanser'));
+
+  // Oil cleanser + water/gel cleanser = valid Double Cleansing (NO duplicate-cleanser tip!)
+  const dblClean=E.assess({products:[{id:'c1',name:'Reinigungsöl',kat:'reiniger'},{id:'c2',name:'Waschgel Mild',kat:'reiniger'}]});
+  assert.ok(!dblClean.findings.some(f=>f.id==='duplicate-cleanser'));
+
+  const dupMoist=E.assess({products:[{id:'m1',name:'Tagescreme',kat:'creme'},{id:'m2',name:'Nachtcreme',kat:'creme'}]});
+  assert.ok(dupMoist.findings.some(f=>f.id==='duplicate-moisturizer'));
+
+  const niaStack=E.assess({products:[{id:'n1',name:'B-Bomb 10% Niacinamide',kat:'serum',klassen:['niacinamide']},{id:'n2',name:'Creme mit Niacinamid',kat:'creme',klassen:['niacinamide']}]});
+  assert.ok(niaStack.findings.some(f=>f.id==='niacinamide-stacking'));
+
+  const fragStack=E.assess({products:[{id:'f1',name:'Aqua Serum',kat:'serum',ff:false},{id:'f2',name:'Tagescreme',kat:'creme',ff:false}]});
+  assert.ok(fragStack.findings.some(f=>f.id==='fragrance-stacking'));
+
+  // Profile rules (dry/sensitive only)
+  const dryBase=E.assess({products:[{id:'f',name:'Reinigungsschaum',kat:'reiniger'}],profile:{category:'adult',tags:['Trocken']}});
+  assert.ok(dryBase.findings.some(f=>f.id==='drying-base-for-dry'));
+  assert.ok(!E.assess({products:[{id:'f',name:'Reinigungsschaum',kat:'reiniger'}],profile:{category:'adult'}}).findings.some(f=>f.id==='drying-base-for-dry'));
+
+  const micellar=E.assess({products:[{id:'m',name:'Mizellenwasser Sensitiv',kat:'reiniger'}],profile:{category:'adult',subtitle:'Trocken & Sensibel'}});
+  assert.ok(micellar.findings.some(f=>f.id==='micellar-rinse-tip'));
+
+  // Routine context rules
+  const spfPm=E.assess({products:[{id:'spf',name:'LSF 50+',kat:'spf'}],routineContext:true,pmIds:['spf']});
+  assert.ok(spfPm.findings.some(f=>f.id==='spf-in-pm'));
+
+  const amNoSpf=E.assess({products:[{id:'w',name:'Waschgel',kat:'reiniger'},{id:'c',name:'Creme',kat:'creme'}],routineContext:true,amIds:['w','c']});
+  assert.ok(amNoSpf.findings.some(f=>f.id==='am-missing-spf'));
+
+  const actNoMoist=E.assess({products:[{id:'r',name:'Retinol 0.2%',kat:'active',klassen:['retinoid_cos']},{id:'s',name:'LSF 50+',kat:'spf'}],routineContext:true,amIds:['s'],pmIds:['r']});
+  assert.ok(actNoMoist.findings.some(f=>f.id==='active-without-moisturizer'));
+
+  // Clean 2-product minimal routine stays green (0 findings, no oil-under-spf / no active-without-moisturizer!)
+  const {DB}=loadCatalogCtx();
+  const minimalClean=E.assess({products:[DB.baleaWash,DB.baleaSpf],routineContext:true,amIds:['baleaWash','baleaSpf'],pmIds:['baleaWash'],coApplication:()=>({together:true})});
+  assert.equal(minimalClean.checkStatus,'passt');
+  assert.equal(minimalClean.findings.length,0);
+
+  // Clean 3-product basis routine stays green (ordinary cream under SPF is NOT oil-under-spf!)
+  const basisClean=E.assess({products:[DB.baleaWash,DB.baleaCreme,DB.baleaSpf],routineContext:true,amIds:['baleaWash','baleaCreme','baleaSpf'],pmIds:['baleaWash','baleaCreme'],coApplication:()=>({together:true})});
+  assert.equal(basisClean.checkStatus,'passt');
+  assert.equal(basisClean.findings.length,0);
+});
+
+
 
 
