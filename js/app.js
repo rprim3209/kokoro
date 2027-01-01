@@ -45,17 +45,22 @@ function updateBottomNav() {
   const view = appState.view || "cabinet";
   const tabs = ["start", "cabinet", "scan", "settings"];
   tabs.forEach(t => {
-    const btn = document.getElementById("navTab_" + t);
-    if (!btn) return;
     const isAct = (t === view) || (t === "start" && view === "welcome");
-    btn.classList.toggle("active", isAct);
-    
-    // Category accent color for active cabinet tab
-    btn.classList.remove("tab-teen", "tab-child", "tab-baby");
-    if (isAct && appState.profile) {
-      if (appState.profile === "teen") btn.classList.add("tab-teen");
-      if (appState.profile === "child") btn.classList.add("tab-child");
-      if (appState.profile === "baby") btn.classList.add("tab-baby");
+    const btn = document.getElementById("navTab_" + t);
+    if (btn) {
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-current", isAct ? "page" : "false");
+      btn.classList.remove("tab-teen", "tab-child", "tab-baby");
+      if (isAct && appState.profile) {
+        if (appState.profile === "teen") btn.classList.add("tab-teen");
+        if (appState.profile === "child") btn.classList.add("tab-child");
+        if (appState.profile === "baby") btn.classList.add("tab-baby");
+      }
+    }
+    const deskBtn = document.getElementById("deskNav_" + t);
+    if (deskBtn) {
+      deskBtn.classList.toggle("active", isAct);
+      deskBtn.setAttribute("aria-current", isAct ? "page" : "false");
     }
   });
 }

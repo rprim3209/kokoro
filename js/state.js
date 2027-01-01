@@ -1240,35 +1240,8 @@ function detectCountryFromLocation(cb) {
       var geoCc = coordsToCountryCode(lat, lon);
       setProfileCountry(geoCc);
 
-      // 2. Online Reverse-Geocode API zur optionalen Ortsnamen-Veredelung (asynchron im Hintergrund)
-      if (typeof fetch === "function" && window.location.protocol !== "file:") {
-        try {
-          var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-          var to = ctrl ? setTimeout(function () { ctrl.abort(); }, 3000) : null;
-          fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=de", {
-            signal: ctrl ? ctrl.signal : undefined
-          }).then(function (res) {
-            if (to) clearTimeout(to);
-            if (res && res.ok) return res.json();
-          }).then(function (data) {
-            if (data && data.countryCode && /^[A-Z]{2}$/i.test(data.countryCode)) {
-              var onlineCc = data.countryCode.toUpperCase();
-              if (onlineCc !== geoCc) setProfileCountry(onlineCc);
-              var place = data.city || data.locality || onlineCc;
-              cb(null, onlineCc, "GPS + Geocode (" + place + ")");
-              return;
-            }
-            cb(null, geoCc, "GPS (" + lat.toFixed(2) + "°, " + lon.toFixed(2) + "°)");
-          }).catch(function () {
-            cb(null, geoCc, "GPS (" + lat.toFixed(2) + "°, " + lon.toFixed(2) + "°)");
-          });
-          return;
-        } catch (e) {
-          // Fallback zu direktem Callback unten
-        }
-      }
-
-      cb(null, geoCc, "GPS (" + lat.toFixed(2) + "°, " + lon.toFixed(2) + "°)");
+      // 100% lokal im Browser — kein externer Geocode-Dienst (CSP connect-src 'self' & Zero-Tracking)
+      cb(null, geoCc, "GPS lokal (" + lat.toFixed(2) + "°, " + lon.toFixed(2) + "°)");
     },
     function (err) {
       if (didRespond) return;

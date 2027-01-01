@@ -703,7 +703,7 @@ function renderConcernQuickHtml() {
     renderConcernQuickPanelHtml() + "</div>";
 }
 
-function getReizBudgetSummary(){const r=evidenceResult();return {level:r.verdict==='konflikt'?'hot':r.verdict==='eher_nicht'?'warn':'unknown',title:'Kombinationshinweise',label:r.title,tip:r.scope,nightWeight:null,dayWeight:null};}
+function getReizBudgetSummary(){const r=evidenceResult();return {level:r.verdict==='konflikt'?'hot':r.verdict==='eher_nicht'?'warn':r.verdict==='hinweis'?'info':'unknown',title:'Kombinationshinweise',label:r.title,tip:r.scope,nightWeight:null,dayWeight:null};}
 
 function renderReizBudgetCardHtml(){return '';}
 

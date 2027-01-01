@@ -314,13 +314,13 @@ function renderBabyCabinet(container) {
           </div>
           <div class="step-info">
             <div class="step-cat" style="color:#1e40af">${p.slotTitle}</div>
-            <div class="step-prod-name">${p.name}</div>
-            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${p.brand}</strong></div>
+            <div class="step-prod-name">${escapeHtml(p.name)}</div>
+            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${escapeHtml(p.brand)}</strong></div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
               ${conflictBadgeHtml(flag)}
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 5px">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">⚠️ Parfümiert</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px">ℹ️ Duftstoffe offen</span>')}
               ${p.u3 === true ? '<span class="tag ped-blue" style="font-size:0.66rem;padding:1px 5px">👶 EU &lt;3 Jahre</span>' : (p.u3 === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">⚠️ Nicht U3</span>' : '<span class="tag" style="background:#f8fafc;color:#64748b;border:1px solid #e2e8f0;font-size:0.65rem;padding:1px 5px">ℹ️ U3 offen</span>')}
-              ${p.cf === true ? '<span class="tag ped-purple" style="font-size:0.66rem;padding:1px 5px">🐰 Tierversuchsfrei erfasst</span>' : (p.cf === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">Tierversuchsfrei: nicht belegt</span>' : '<span class="tag" style="background:#f8fafc;color:#64748b;border:1px solid #e2e8f0;font-size:0.65rem;padding:1px 5px">Tierversuchsfrei: unbekannt</span>')}
+              ${p.cf === true ? '<span class="tag ped-purple" style="font-size:0.66rem;padding:1px 6px">🐰 CF</span>' : ''}
               ${p.spfNote ? '<span class="tag ped-amber" style="font-size:0.66rem;padding:1px 5px">☀️ AAP &lt;6m</span>' : ''}
               ${(p._liveSource || (p.id && /^(dm_|mueller_|live_|obf_)/.test(p.id))) ? '<span class="tag" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.65rem;padding:1px 5px;font-weight:700">⚠️ Live-Katalog</span>' : ''}
             </div>
@@ -482,13 +482,13 @@ function renderChildCabinet(container) {
           </div>
           <div class="step-info">
             <div class="step-cat" style="color:#b45309">${p.slotTitle}</div>
-            <div class="step-prod-name">${p.name}</div>
-            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${p.brand}</strong></div>
+            <div class="step-prod-name">${escapeHtml(p.name)}</div>
+            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${escapeHtml(p.brand)}</strong></div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
               ${conflictBadgeHtml(flag)}
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 5px">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">⚠️ Parfümiert</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px">ℹ️ Duftstoffe offen</span>')}
               ${p.u3 === true ? '<span class="tag ped-blue" style="font-size:0.66rem;padding:1px 5px">👶 EU &lt;3 Jahre</span>' : (p.u3 === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">⚠️ Nicht U3</span>' : '<span class="tag" style="background:#f8fafc;color:#64748b;border:1px solid #e2e8f0;font-size:0.65rem;padding:1px 5px">ℹ️ U3 offen</span>')}
-              ${p.cf === true ? '<span class="tag ped-purple" style="font-size:0.66rem;padding:1px 5px">🐰 Tierversuchsfrei erfasst</span>' : (p.cf === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">Tierversuchsfrei: nicht belegt</span>' : '<span class="tag" style="background:#f8fafc;color:#64748b;border:1px solid #e2e8f0;font-size:0.65rem;padding:1px 5px">Tierversuchsfrei: unbekannt</span>')}
+              ${p.cf === true ? '<span class="tag ped-purple" style="font-size:0.66rem;padding:1px 6px">🐰 CF</span>' : ''}
               ${p.spfNote ? '<span class="tag ped-amber" style="font-size:0.66rem;padding:1px 5px">☀️ AAP &lt;6m</span>' : ''}
               ${(p._liveSource || (p.id && /^(dm_|mueller_|live_|obf_)/.test(p.id))) ? '<span class="tag" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.65rem;padding:1px 5px;font-weight:700">⚠️ Live-Katalog</span>' : ''}
             </div>
@@ -714,19 +714,19 @@ function renderTeenCabinet(container) {
           </div>
           <div class="step-info">
             <div class="step-cat" style="color:#0f766e">${p.slotTitle}</div>
-            <div class="step-prod-name">${p.name}</div>
-            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${p.brand}</strong></div>
+            <div class="step-prod-name">${escapeHtml(p.name)}</div>
+            <div class="step-active-desc" style="font-size:0.78rem;color:var(--muted)">Marke: <strong>${escapeHtml(p.brand)}</strong></div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
               ${conflictBadgeHtml(flag)}
               ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 5px">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">⚠️ Parfümiert</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px">ℹ️ Duftstoffe offen</span>')}
               ${(function(){
                 const ca = (typeof analyzeInciComedogenicity === 'function') ? analyzeInciComedogenicity(p) : null;
-                if (ca && (ca.flagged.length > 0 || p.inci)) {
-                  return `<span class="tag" style="font-size:0.65rem;padding:1px 5px;background:${ca.badgeColor};color:${ca.textColor};border:1px solid ${ca.borderColor}" title="${ca.summary}">🛡️ Score ${ca.maxScore}/5</span>`;
+                if (ca && ca.hasInci && ca.maxScore !== null) {
+                  return `<span class="tag" style="font-size:0.65rem;padding:1px 5px;background:${ca.badgeColor};color:${ca.textColor};border:1px solid ${ca.borderColor}" title="${escapeHtml(ca.summary)}">Score ${ca.maxScore}/5</span>`;
                 }
                 return p.nc === true ? '<span class="tag nc" style="font-size:0.66rem;padding:1px 5px">NC: Herstellerangabe</span>' : (p.nc === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">Keine NC-Angabe</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px">ℹ️ nicht komedogen offen</span>');
               })()}
-              ${p.cf === true ? '<span class="tag ped-purple" style="font-size:0.66rem;padding:1px 5px">🐰 Tierversuchsfrei erfasst</span>' : (p.cf === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px">Tierversuchsfrei: nicht belegt</span>' : '<span class="tag" style="background:#f8fafc;color:#64748b;border:1px solid #e2e8f0;font-size:0.65rem;padding:1px 5px">Tierversuchsfrei: unbekannt</span>')}
+              ${p.cf === true ? '<span class="tag ped-purple" style="font-size:0.66rem;padding:1px 6px">🐰 CF</span>' : ''}
               ${p.notForMinors ? '<span class="tag" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca;font-size:0.66rem;padding:1px 5px">🛑 Kein Teen-Vorschlag</span>' : ''}
               ${(p._liveSource || (p.id && /^(dm_|mueller_|live_|obf_)/.test(p.id))) ? '<span class="tag" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.65rem;padding:1px 5px;font-weight:700">⚠️ Live-Katalog</span>' : ''}
             </div>
@@ -991,7 +991,25 @@ function loadPrimPreset() {
 }
 
 
+function _bottleCode(prod) {
+  if (!prod) return "";
+  if (prod.rx) return "RX";
+  const kl = Array.isArray(prod.klassen) ? prod.klassen : [];
+  if (prod.kat === "spf" || kl.includes("uv")) return "LSF";
+  if (kl.includes("retinoid_rx") || kl.includes("retinoid_cos")) return "RET";
+  if (kl.includes("bpo")) return "BPO";
+  if (kl.includes("bha")) return "BHA";
+  if (kl.includes("aha")) return "AHA";
+  if (kl.includes("ascorbic")) return "C";
+  if (kl.includes("azelaic")) return "AZ";
+  const txt = ((prod.name || "") + " " + (typeof prod.wirk === "string" ? prod.wirk : "")).toLowerCase();
+  if (/panthenol|cica|b5/.test(txt)) return "B5";
+  if (prod.kat === "serum" || /hyaluron|aqua|hydro/.test(txt)) return "H2O";
+  return "";
+}
+
 function renderBottle(prod) {
+  const code = _bottleCode(prod);
   if (prod && prod.img) {
     return `
       <div style="display:flex;align-items:center;justify-content:center;margin-right:8px;flex-shrink:0">
@@ -999,7 +1017,7 @@ function renderBottle(prod) {
         <div class="bottle-icon" style="display:none">
           <div class="bottle-neck"></div>
           <div class="bottle-body ${prod.shape || ''} ${prod.rx ? 'rx' : ''}" style="--b-color:${prod.c || '#2563eb'}">
-            <span class="bottle-label">${(String(prod.brand || prod.name || '').slice(0, 7))}</span>
+            ${code ? `<span class="bottle-label">${code}</span>` : ''}
           </div>
         </div>
       </div>
@@ -1012,16 +1030,12 @@ function renderBottle(prod) {
   else if (prod.shape === "jar") { cap = ""; shapeClass = "jar"; }
   else if (prod.shape === "tube") { cap = `<div class="bottle-neck"></div>`; shapeClass = "tube"; }
   const rxClass = prod.rx ? "rx" : "";
-  const wirkLabel = (typeof formatLivePrice === "function"
-    ? (formatLivePrice(prod.wirk) || formatLivePrice(prod.price) || "")
-    : (typeof prod.wirk === "string" ? prod.wirk : "")) || (prod.name || "Produkt");
-  const shortLbl = (String(wirkLabel).split(" ")[0] || "").slice(0, 7);
 
   return `
     <div class="bottle-icon">
       ${cap}
       <div class="bottle-body ${shapeClass} ${rxClass}" style="--b-color:${prod.c || '#2563eb'}">
-        <span class="bottle-label">${shortLbl}</span>
+        ${code ? `<span class="bottle-label">${code}</span>` : ''}
       </div>
     </div>
   `;
@@ -1030,6 +1044,7 @@ function renderBottle(prod) {
 
 function renderCabinetContent(autoSave = true) {
   const container = document.getElementById("appContent");
+  if (!container) return;
   updateCategoryNav();
 
   if (autoSave) {
@@ -1088,6 +1103,7 @@ function renderCabinetContent(autoSave = true) {
       tags: appState.tags,
       accent: "#0A3323",
       actionsHtml: `
+        <button type="button" class="profile-action-btn" onclick="openSafetyContext()" style="color:${activeP?.pregnancy ? '#b91c1c' : '#4f46e5'}">${activeP?.pregnancy ? 'Schwangerschaft ✓' : 'Prüfkontext'}</button>
         <button type="button" class="profile-action-btn" onclick="openSkinTypePickerModal()" style="color:#4f46e5">Hauttyp</button>
         <button type="button" class="profile-action-btn" id="btnEditProfile">Quiz</button>
         <button type="button" class="profile-action-btn" onclick="startWithEmptyCabinet()" style="color:#92580a">Leeren</button>
@@ -1219,22 +1235,31 @@ function renderCabinetContent(autoSave = true) {
   } else {
     html += `<div class="step-list">`;
     currentList.forEach((prodId, idx) => {
-      const p = DB[prodId];
+      const p = (typeof resolveProfileCabinetProduct === "function" ? resolveProfileCabinetProduct(prodId) : resolveCabinetProduct(prodId)) || DB[prodId];
       if (!p) return;
       if (typeof enrichProductClasses === "function") enrichProductClasses(p);
       const catLabel = stepLabels[p.kat] || p.kat;
       const flag = flaggedMap[p.id];
       const flagOutcome = flag && flag.outcome;
-      const cardConflictClass = flagOutcome === "konflikt" ? "has-konflikt" : (flagOutcome === "eher_nicht" ? "has-warn" : "");
+      const cardConflictClass = flagOutcome === "konflikt" ? "has-konflikt" : (flagOutcome === "eher_nicht" ? "has-warn" : (flagOutcome === "hinweis" ? "has-info" : ""));
       const flagBadge = flagOutcome === "konflikt"
-        ? `<span class="tag conflict-flag konflikt" title="${String(flag.reason || "").replace(/"/g, "&quot;")}">🔴 passt schlecht zusammen</span>`
+        ? `<span class="tag conflict-flag konflikt" title="${escapeHtml(flag.reason || "")}">🔴 Konflikt</span>`
         : (flagOutcome === "eher_nicht"
-          ? `<span class="tag conflict-flag warn" title="${String(flag.reason || "").replace(/"/g, "&quot;")}">🟡 eher nicht</span>`
-          : "");
+          ? `<span class="tag conflict-flag warn" title="${escapeHtml(flag.reason || "")}">🟡 Vorsicht</span>`
+          : (flagOutcome === "hinweis"
+            ? `<span class="tag conflict-flag info" title="${escapeHtml(flag.reason || "")}">🔵 Tipp</span>`
+            : ""));
+      const CLASS_LABELS = { retinoid_rx: "Rx-Retinoid", retinoid_cos: "Retinol/Retinal", aha: "AHA", bha: "BHA", pha: "PHA", bpo: "BPO", ascorbic: "Vitamin C", azelaic: "Azelain", copper_peptide: "Kupferpeptid", ab_top: "Antibiotikum (Rx)", dapsone: "Dapson (Rx)" };
       const classChips = (Array.isArray(p.klassen) ? p.klassen : [])
-        .filter(k => ["retinoid_rx","retinoid_cos","aha","bha","bpo","ascorbic","azelaic"].indexOf(k) !== -1)
-        .map(k => `<span class="tag class-chip" style="font-size:0.66rem;padding:1px 5px">${k}</span>`)
+        .filter(k => Object.hasOwn(CLASS_LABELS, k))
+        .map(k => `<span class="tag class-chip">${escapeHtml(CLASS_LABELS[k])}</span>`)
         .join("");
+      const wirkStr = typeof p.wirk === "string" ? p.wirk : ((typeof formatLivePrice === "function" ? formatLivePrice(p.wirk) : "") || "");
+      const subParts = [p.brand || "", wirkStr].filter(Boolean).map(escapeHtml).join(" · ");
+      const ca = (typeof analyzeInciComedogenicity === 'function') ? analyzeInciComedogenicity(p) : null;
+      const scoreChip = (ca && ca.hasInci && ca.maxScore !== null && ca.maxScore >= 3)
+        ? `<span class="tag" style="font-size:0.65rem;padding:1px 6px;background:${ca.badgeColor};color:${ca.textColor};border:1px solid ${ca.borderColor}" title="${escapeHtml(ca.summary)}">Score ${ca.maxScore}/5</span>`
+        : '';
       const isLiveProd = !!(p._liveSource || (p.source && /live|mcp|obf|web/i.test(p.source)) || (p.id && /^(dm_|mueller_|live_|obf_)/.test(p.id)));
       html += `
         <div class="step-card ${cardConflictClass}" onclick="openProductDetail('${p.id}')">
@@ -1242,69 +1267,43 @@ function renderCabinetContent(autoSave = true) {
           ${renderBottle(p)}
           <div class="step-info">
             <div class="step-cat">${catLabel}</div>
-            <div class="step-prod-name" style="font-size:0.92rem;font-weight:700;color:var(--ink);margin:1px 0 2px">${p.name}</div>
-            <div class="step-active-desc">Marke: <strong>${p.brand || ""}</strong> · Wirkstoff: <strong>${(typeof p.wirk === "string" ? p.wirk : ((typeof formatLivePrice === "function" ? formatLivePrice(p.wirk) : "") || (typeof p.price === "string" ? p.price : ((typeof formatLivePrice === "function" ? formatLivePrice(p.price) : "") || ""))))}</strong> ${p.rx ? '<span class="tag rx">Rx (nur mit ärztlicher Vorgabe)</span>' : ''}</div>
-            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
+            <div class="step-prod-name" style="font-size:0.93rem;font-weight:650;color:var(--ink);margin:1px 0 2px">${escapeHtml(p.name)}</div>
+            <div class="step-active-desc">${subParts}${p.rx ? ' <span class="tag rx">Rx</span>' : ''}</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
               ${flagBadge}
               ${classChips}
-              ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 5px" title="Frei von Duftstoffen">🌸 Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px" title="Enthält Parfüm/Duftstoffe">⚠️ Parfümiert</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px" title="Keine verifizierten Angaben zur Parfümierung im Online-Katalog hinterlegt">ℹ️ Duftstoffe offen</span>')}
-              ${(function(){
-                const ca = (typeof analyzeInciComedogenicity === 'function') ? analyzeInciComedogenicity(p) : null;
-                if (ca && (ca.flagged.length > 0 || p.inci)) {
-                  return `<span class="tag" style="font-size:0.65rem;padding:1px 5px;background:${ca.badgeColor};color:${ca.textColor};border:1px solid ${ca.borderColor}" title="${ca.summary}">🛡️ Score ${ca.maxScore}/5</span>`;
-                }
-                return p.nc === true ? '<span class="tag nc" style="font-size:0.66rem;padding:1px 5px" title="Nicht-komedogen ausgelobt">NC: Herstellerangabe</span>' : (p.nc === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px" title="Nicht als komedogenarm ausgewiesen">Keine NC-Angabe</span>' : '<span class="tag" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.65rem;padding:1px 5px" title="Keine offizielle Herstellerangabe zur Komedogenität im Online-Katalog hinterlegt">ℹ️ nicht komedogen offen</span>');
-              })()}
-              ${p.cf === true ? '<span class="tag cf" style="font-size:0.66rem;padding:1px 5px" title="Tierversuchsfrei im Katalog erfasst; Nachweis prüfen">🐰 Tierversuchsfrei erfasst</span>' : (p.cf === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 5px" title="Keine Verbandszertifizierung hinterlegt">Tierversuchsfrei: nicht belegt</span>' : '<span class="tag" style="background:#f8fafc;color:#64748b;border:1px solid #e2e8f0;font-size:0.65rem;padding:1px 5px" title="Kein Verbandssiegel (CFI/Leaping Bunny) im Online-Katalog hinterlegt">Tierversuchsfrei: unbekannt</span>')}
-              ${p.no_white_cast === true ? '<span class="tag soc-nwc" style="font-size:0.66rem;padding:1px 5px" title="Hinterlässt keinen weißen Kreideschleier">✨ Zero White-Cast</span>' : ''}
-              ${p.iron_ox === true ? '<span class="tag soc-iron" style="font-size:0.66rem;padding:1px 5px" title="Enthält Eisenoxide zum Schutz vor sichtbarem Licht/HEV">🛡️ Eisenoxide</span>' : ''}
-              ${p.pih === true ? '<span class="tag soc-pih" style="font-size:0.66rem;padding:1px 5px" title="Evidenzbasierter Wirkstoff gegen Pickelmale/PIH">🎯 PIH-Fokus</span>' : ''}
-              ${isLiveProd ? '<span class="tag" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.65rem;padding:1px 5px;font-weight:700" title="Live aus Drogerie-Katalog geladen (INCI/Claims unvollständig)">⚠️ Live-Katalog</span>' : ''}
-            </div>
-            <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap">
-              <button type="button" class="btn-text" style="font-size:0.72rem;color:#4338ca;padding:2px 7px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px;font-weight:600;display:inline-flex;align-items:center;gap:3px" onclick="event.stopPropagation(); openCompatibilityCheckModal('${p.id}', '${appState.tab}')">🔍 Routine- &amp; Hauttyp-Check</button>
-              <button type="button" class="btn-text" style="font-size:0.72rem;color:#0369a1;padding:2px 7px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;font-weight:600;display:inline-flex;align-items:center;gap:3px" onclick="event.stopPropagation(); openSimilarProductsForCabinet('${p.id}')">✨ Ähnliche Alternativen</button>
+              ${p.ff === true ? '<span class="tag ff" style="font-size:0.66rem;padding:1px 6px">Parfümfrei</span>' : (p.ff === false ? '<span class="tag warn" style="font-size:0.66rem;padding:1px 6px">Parfümiert</span>' : '')}
+              ${scoreChip}
+              ${p.cf === true ? '<span class="tag cf" style="font-size:0.66rem;padding:1px 6px">🐰 CF</span>' : ''}
+              ${p.iron_ox === true ? '<span class="tag soc-iron" style="font-size:0.66rem;padding:1px 6px">Eisenoxide</span>' : ''}
+              ${isLiveProd ? '<span class="tag" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.65rem;padding:1px 6px;font-weight:600">Live</span>' : ''}
             </div>
           </div>
-          <div class="step-actions">
-            <button class="btn-remove" title="Entfernen" onclick="event.stopPropagation(); removeProduct('${p.id}', '${appState.tab}')">×</button>
+          <div class="step-actions" style="display:flex;align-items:center;gap:4px">
+            <span class="step-chevron" aria-hidden="true">›</span>
+            <button class="btn-remove" title="Entfernen" aria-label="Entfernen" onclick="event.stopPropagation(); removeProduct('${p.id}', '${appState.tab}')">×</button>
           </div>
         </div>
       `;
     });
-    html += `
-      <div style="text-align:center;margin-top:0.6rem">
-        <button class="btn-text" style="font-size:0.86rem" onclick="openAddProductModal('${appState.tab}')">
-          + Weiteres Produkt zu dieser Routine hinzufügen
-        </button>
-      </div>
-    `;
     html += `</div>`;
   }
 
 
-  // Budget-Hero Card direkt vor dem Typ-Regal
+  // Budget-Hero Card kompakt für Sidebar
   html += `
     <div class="budget-hero-card">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-        <div style="display:flex;align-items:center;gap:10px">
-          <div style="font-size:1.6rem;background:#fef3c7;width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid #fde68a">
-            💰
+        <div style="min-width:0;flex:1">
+          <div style="font-size:0.95rem;font-weight:650;color:var(--ink);letter-spacing:-0.01em">
+            Routine nach Budget
           </div>
-          <div>
-            <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--gold);letter-spacing:0.04em">
-              Budget-Optimierer
-            </div>
-            <div style="font-family:'Iowan Old Style', Palatino, Georgia, serif;font-size:1.08rem;font-weight:700;color:var(--ink)">
-              Routine nach Budget zusammenstellen (z. B. 20 €, 30 €, 50 €)
-            </div>
-            <div style="font-size:0.79rem;color:var(--muted);margin-top:1px">
-              Produkte passend zu deinen Auswahlkriterien — strikt innerhalb deines Einkaufs-Limits.
-            </div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;line-height:1.35">
+            Strikt innerhalb deines Limits (z. B. 20 €, 35 €, 50 €).
           </div>
         </div>
-        <button type="button" class="btn-adopt" style="background:var(--ok);color:#F7F4D5;font-size:0.82rem;padding:8px 14px" onclick="openBudgetRoutineModal()">
-          Budget festlegen ➔
+        <button type="button" class="btn-adopt" style="background:var(--primary);color:var(--primary-fg);font-size:0.8rem;padding:7px 13px" onclick="openBudgetRoutineModal()">
+          Budget wählen →
         </button>
       </div>
     </div>
@@ -1342,14 +1341,33 @@ function toggleSkinCycling(enable) {
   appState.useSkinCycling = Boolean(enable);
   if (appState.useSkinCycling) {
     if ((!appState.pm_b || appState.pm_b.length === 0) && (!appState.pm_c || appState.pm_c.length === 0)) {
-      const routineId = typeof getSelectedIdealRoutineId === "function" ? getSelectedIdealRoutineId() : "acne_barrier";
-      const routine = (typeof IDEAL_ROUTINES === "object" && IDEAL_ROUTINES[routineId]) || (typeof IDEAL_ROUTINES === "object" && IDEAL_ROUTINES.acne_barrier);
       const comp = appState.routineComplexity || "basis";
-      if (routine && typeof getIdealRoutineSteps === "function" && typeof syncListToSteps === "function") {
-        const stepsPMB = getIdealRoutineSteps(routine, "pm", comp, "b");
-        appState.pm_b = syncListToSteps(appState.pm_b, stepsPMB, false, false);
-        const stepsPMC = getIdealRoutineSteps(routine, "pm", comp, "c");
-        appState.pm_c = syncListToSteps(appState.pm_c, stepsPMC, false, false);
+      if (comp === "minimal" || comp === "basis") {
+        // Keep total unique product count unchanged in minimal/basis mode
+        appState.pm_b = Array.isArray(appState.pm_a) ? appState.pm_a.slice() : [];
+        appState.pm_c = Array.isArray(appState.pm_a) ? appState.pm_a.slice() : [];
+      } else {
+        const routineId = typeof getSelectedIdealRoutineId === "function" ? getSelectedIdealRoutineId() : "acne_barrier";
+        const routine = (typeof IDEAL_ROUTINES === "object" && IDEAL_ROUTINES[routineId]) || (typeof IDEAL_ROUTINES === "object" && IDEAL_ROUTINES.acne_barrier);
+        if (routine && typeof getIdealRoutineSteps === "function" && typeof syncListToSteps === "function") {
+          const sharedBySlot = {};
+          const seedSlots = (ids) => {
+            if (!Array.isArray(ids) || typeof checkProductMatchesSlot !== "function") return;
+            ids.forEach((id) => {
+              const p = (typeof resolveProfileCabinetProduct === "function" ? resolveProfileCabinetProduct(id) : null) || (typeof DB === "object" ? DB[id] : null);
+              if (!p) return;
+              ["reiniger", "creme", "serum"].forEach((slotKey) => {
+                if (!sharedBySlot[slotKey] && checkProductMatchesSlot(p, slotKey)) sharedBySlot[slotKey] = id;
+              });
+            });
+          };
+          seedSlots(appState.am);
+          seedSlots(appState.pm_a);
+          const stepsPMB = getIdealRoutineSteps(routine, "pm", comp, "b");
+          appState.pm_b = syncListToSteps(appState.pm_b, stepsPMB, false, false, sharedBySlot);
+          const stepsPMC = getIdealRoutineSteps(routine, "pm", comp, "c");
+          appState.pm_c = syncListToSteps(appState.pm_c, stepsPMC, false, false, sharedBySlot);
+        }
       }
     }
   } else {

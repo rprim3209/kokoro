@@ -504,7 +504,7 @@ function finishQuiz() {
           🧴 Mit leerem Schrank starten (eigene Produkte einsortieren)
         </button>
         <button class="ghost-btn" style="margin-top:0;display:flex;align-items:center;justify-content:center;gap:6px" onclick="shareKokoroProfil()">
-          📤 Profil teilen (an Prim)
+          Profil teilen &amp; exportieren
         </button>
         <div style="font-size:0.75rem;color:var(--muted);text-align:center;margin-top:4px">
           ⚖️ ${window.APP_DISCLAIMER || "Keine Therapie — dein Ratgeber für Einkauf & Layering."}
@@ -560,7 +560,7 @@ function finishQuiz() {
           🧴 Mit leerem Schrank starten (eigene Produkte einsortieren)
         </button>
         <button class="ghost-btn" style="margin-top:0;display:flex;align-items:center;justify-content:center;gap:6px" onclick="shareKokoroProfil()">
-          📤 Profil teilen (an Prim)
+          Profil teilen &amp; exportieren
         </button>
         <div style="font-size:0.75rem;color:var(--muted);text-align:center;margin-top:4px">
           ⚖️ ${window.APP_DISCLAIMER || "Keine Therapie — dein Ratgeber für Einkauf & Layering."}
@@ -628,7 +628,7 @@ function finishQuiz() {
           🧴 Mit leerem Schrank starten (eigene Produkte einsortieren)
         </button>
         <button class="ghost-btn" style="margin-top:0;display:flex;align-items:center;justify-content:center;gap:6px" onclick="shareKokoroProfil()">
-          📤 Profil teilen (an Prim)
+          Profil teilen &amp; exportieren
         </button>
         <div style="font-size:0.75rem;color:var(--muted);text-align:center;margin-top:4px">
           ⚖️ ${window.APP_DISCLAIMER || "Keine Therapie — dein Ratgeber für Einkauf & Layering."}
@@ -792,7 +792,7 @@ function finishQuiz() {
         🧴 Mit leerem Schrank starten (eigene Produkte einsortieren)
       </button>
       <button class="ghost-btn" style="margin-top:0;display:flex;align-items:center;justify-content:center;gap:6px" onclick="shareKokoroProfil()">
-        📤 Profil teilen (an Prim)
+        Profil teilen &amp; exportieren
       </button>
       <div style="font-size:0.75rem;color:var(--muted);text-align:center;margin-top:4px">
         ⚖️ ${window.APP_DISCLAIMER || "Keine Therapie — dein Ratgeber für Einkauf & Layering."}

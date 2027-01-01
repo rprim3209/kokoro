@@ -18,6 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 ROOT = Path(__file__).resolve().parent
 LIVE = os.getenv('KOKORO_LIVE_SEARCH', '1') == '1'
+ALLOW_UNOFFICIAL_DM = os.getenv('KOKORO_ALLOW_UNOFFICIAL_DM', '0') == '1'
 COUNTRIES = {'DE','AT','CH','FR','IT','ES','PT','NL','BE','SE','DK','FI','IE','GR','EE','LV','LT','LU','MT','CY','NO','IS','PL','CZ','SK','HU','SI','HR','RO','BG'}
 PUBLIC_FILES = {'index.html','manifest.webmanifest','data/katalog-produkte.csv','data/dm-pilot-produkte.csv'}
 PUBLIC_DIRS = {'js':{'.js'},'css':{'.css'},'icons':{'.png','.svg','.ico'}}
@@ -44,15 +45,22 @@ def public_file(path):
     return target if permitted and target.is_file() else None
 
 def load_catalog():
-    rows=[]
+    by_id={}
     for filename in ['katalog-produkte.csv','dm-pilot-produkte.csv']:
         with (ROOT/'data'/filename).open(encoding='utf-8-sig',newline='') as f:
             for row in csv.DictReader(f):
                 name=text(row.get('name'));brand=text(row.get('brand'));ean=re.sub(r'\D','',row.get('ean') or '')[:14]
                 if not name: continue
                 identity=ean or hashlib.sha256((brand+name).encode()).hexdigest()[:16]
-                rows.append({'id':'catalog_'+identity,'title':name,'name':name,'brand':brand,'brandName':brand,'ean':ean,'gtin':ean,'source':'local_catalog','price':'','url':url(row.get('dm_url') or row.get('url')),'countries':[],'store':'Lokaler Katalog · Verfügbarkeit nicht geprüft','deeplinkOnly':False})
-    return rows
+                cid='catalog_'+identity
+                price=text(row.get('price'),30)
+                link=url(row.get('source_url') or row.get('dm_url') or row.get('url'))
+                if cid in by_id:
+                    if price and not by_id[cid]['price']: by_id[cid]['price']=price
+                    if link and not by_id[cid]['url']: by_id[cid]['url']=link
+                    continue
+                by_id[cid]={'id':cid,'title':name,'name':name,'brand':brand,'brandName':brand,'ean':ean,'gtin':ean,'source':'local_catalog','price':price,'url':link,'countries':[],'store':'Lokaler Katalog · Verfügbarkeit nicht geprüft','deeplinkOnly':False}
+    return list(by_id.values())
 CATALOG=load_catalog()
 
 _FALLBACK_CLIENT: httpx.AsyncClient | None = None
@@ -62,12 +70,12 @@ def get_client(request: Request | None = None) -> httpx.AsyncClient:
         return request.app.state.client
     global _FALLBACK_CLIENT
     if _FALLBACK_CLIENT is None or _FALLBACK_CLIENT.is_closed:
-        _FALLBACK_CLIENT = httpx.AsyncClient(timeout=httpx.Timeout(4.0), follow_redirects=True, limits=httpx.Limits(max_connections=6), headers={'User-Agent': 'KoKoRo/1.0 (cosmetics catalog)'})
+        _FALLBACK_CLIENT = httpx.AsyncClient(timeout=httpx.Timeout(4.0), follow_redirects=True, limits=httpx.Limits(max_connections=6), headers={'User-Agent': 'KoKoRo/1.0 (+https://github.com/rprim3209/kokoro)'})
     return _FALLBACK_CLIENT
 
 @asynccontextmanager
 async def lifespan(app):
-    async with httpx.AsyncClient(timeout=httpx.Timeout(4.0),follow_redirects=True,limits=httpx.Limits(max_connections=6),headers={'User-Agent':'KoKoRo/1.0 (cosmetics catalog)'}) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(4.0),follow_redirects=True,limits=httpx.Limits(max_connections=6),headers={'User-Agent':'KoKoRo/1.0 (+https://github.com/rprim3209/kokoro)'}) as client:
         app.state.client=client
         yield
 
@@ -88,7 +96,7 @@ async def headers(request:Request,call_next):
             while len(LIMITERS)>2048: LIMITERS.popitem(last=False)
             response=await call_next(request)
     else: response=await call_next(request)
-    response.headers.update({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(self), microphone=(), geolocation=()',
+    response.headers.update({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(self), microphone=(), geolocation=(self)',
       'Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"})
     response.headers['Cache-Control']='no-store' if request.url.path.startswith('/api/') else 'no-cache'
     return response
@@ -96,6 +104,8 @@ async def headers(request:Request,call_next):
 from urllib.parse import quote, urlparse
 
 async def fetch_dm_live(client: httpx.AsyncClient, query: str, country: str = 'DE', page_size: int = 12) -> list[dict]:
+    if not ALLOW_UNOFFICIAL_DM:
+        return []
     cc = country.lower() if country.lower() in ('de', 'at') else 'de'
     url_target = f"https://product-search.services.dmtech.com/{cc}/search/crawl?query={quote(query)}&pageSize={page_size}"
     try:
@@ -138,9 +148,9 @@ async def fetch_dm_live(client: httpx.AsyncClient, query: str, country: str = 'D
         return []
 
 async def live_barcode(client: httpx.AsyncClient, ean: str, country: str = 'DE') -> list[dict]:
-    # 1. dmtech for real Austrian/German product identity, HD images and verified pricing
-    dm_hits = await fetch_dm_live(client, ean, country, 2)
-    # 2. Open Beauty Facts for INCI ingredients
+    # 1. Optional unofficial dmtech search (disabled by default; opt-in via KOKORO_ALLOW_UNOFFICIAL_DM=1)
+    dm_hits = await fetch_dm_live(client, ean, country, 2) if ALLOW_UNOFFICIAL_DM else []
+    # 2. Open Beauty Facts (ODbL 1.0) for product data, INCI ingredients & CC BY-SA 3.0 photos
     obf_hit = None
     try:
         response = await client.get('https://world.openbeautyfacts.org/api/v2/product/' + ean + '.json', timeout=3.5)
@@ -208,7 +218,16 @@ async def live_barcode(client: httpx.AsyncClient, ean: str, country: str = 'DE')
     return []
 
 @app.get('/api/health')
-async def health():return {'status':'ok','rules':'evidence-1.0.0','liveSearch':LIVE,'catalog':'unverified-reference-data','publication':'local-review'}
+async def health():
+    return {
+        'status':'ok',
+        'rules':'evidence-2.0.0',
+        'liveSearch':LIVE,
+        'unofficialDmSearch':ALLOW_UNOFFICIAL_DM,
+        'openDataAttribution':'Open Beauty Facts / Open Food Facts (ODbL 1.0)',
+        'catalog':'unverified-reference-data',
+        'publication':'local-review',
+    }
 
 @app.get('/api/phone')
 async def phone():return {'https':'','note':'Kamera über localhost oder vertrauenswürdiges HTTPS verwenden.'}
@@ -244,22 +263,21 @@ async def search(request:Request,query:str=Query('',max_length=120),country:str=
                     try:
                         hits = await live_barcode(get_client(request), clean_digits, country)
                         if hits:
-                            note = 'Live-Drogerie & Datenbank-Abfrage.'
+                            note = 'Live-Datenbank-Abfrage (Open Beauty Facts / Open Food Facts, ODbL 1.0).'
                             for h in hits:
-                                if h['id'] not in seen:
-                                    CATALOG.append(h);seen.add(h['id'])
+                                seen.add(h['id'])
                         else:
                             note = 'Online-Kataloge durchsucht, kein direkter Treffer.'
                     except (httpx.HTTPError,ValueError,TypeError):
                         note = 'Online-Suche nicht erreichbar. Barcode oder Produkt manuell erfassen.'
-        elif len(hits) < pageSize and len(q) >= 2:
+        elif ALLOW_UNOFFICIAL_DM and len(hits) < pageSize and len(q) >= 2:
             if not SEARCH_SLOTS.locked():
                 async with SEARCH_SLOTS:
                     try:
                         live_hits = await fetch_dm_live(get_client(request), q, country, pageSize)
                         for lh in live_hits:
                             if lh['id'] not in seen and not any(h.get('ean') and h.get('ean') == lh.get('ean') for h in hits):
-                                hits.append(lh);seen.add(lh['id']);CATALOG.append(lh)
+                                hits.append(lh);seen.add(lh['id'])
                                 if len(hits) >= pageSize: break
                     except Exception:
                         pass
